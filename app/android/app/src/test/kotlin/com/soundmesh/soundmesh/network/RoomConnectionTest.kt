@@ -192,6 +192,25 @@ class RoomConnectionTest {
     }
 
     @Test
+    fun endingTheRoomWhileSomeoneLeavesIsSafe() {
+        repeat(150) {
+            val events = HostEvents()
+            val racing = newHost(events)
+            racing.start(port)
+            eventually("hosting") { "hosting" in events.events }
+            val socket = Socket("127.0.0.1", port)
+            socket.getOutputStream().write(FramedConnection.frame(protocolMessage("HELLO", "a")))
+            eventually("joining") { "in:a" in events.events }
+            val leaving = Thread { socket.close() }.apply { start() }
+            // Spread the two events across each other from round to round.
+            val until = System.nanoTime() + it * 2_000L
+            while (System.nanoTime() < until) Unit
+            racing.stop()
+            leaving.join()
+        }
+    }
+
+    @Test
     fun participantsCannotCloseTheRoomForOthers() {
         startHost()
         val a = guest("a")

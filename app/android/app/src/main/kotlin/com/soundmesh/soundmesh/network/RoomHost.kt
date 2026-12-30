@@ -25,6 +25,12 @@ class RoomHost(
         val connections: MutableSet<FramedConnection> = ConcurrentHashMap.newKeySet()
         val participants = ConcurrentHashMap<String, FramedConnection>()
         @Volatile var stopped = false
+
+        /**
+         * Safe while connections come and go. Kotlin's toList() is not: it reads
+         * the size first and throws if the only connection leaves in between.
+         */
+        fun snapshot(): List<FramedConnection> = ArrayList(connections)
     }
 
     @Volatile private var session: Session? = null
@@ -149,7 +155,7 @@ class RoomHost(
         val current = synchronized(this) { session.also { session = null } } ?: return
         current.stopped = true
         runCatching { current.server.close() }
-        val open = current.connections.toList()
+        val open = current.snapshot()
         open.forEach { it.finish() }
         thread("soundmesh-host-close") {
             Thread.sleep(CLOSE_GRACE_MS)
@@ -163,7 +169,7 @@ class RoomHost(
         session = null
         current.stopped = true
         runCatching { current.server.close() }
-        current.connections.toList().forEach { it.close() }
+        current.snapshot().forEach { it.close() }
         return true
     }
 
