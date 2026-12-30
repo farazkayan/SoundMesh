@@ -103,7 +103,7 @@ Widget _buildDevicesContent(
   Widget content;
   switch (state) {
     case SMAppState.error:
-      content = _buildErrorContent(appState, ref);
+      content = _buildErrorContent(context, appState, ref);
       break;
 
     case SMAppState.preparing:
@@ -134,7 +134,7 @@ Widget _buildDevicesContent(
   );
 }
 
-Widget _buildErrorContent(ApplicationState appState, WidgetRef ref) {
+Widget _buildErrorContent(BuildContext context, ApplicationState appState, WidgetRef ref) {
   return Center(
     child: Container(
       width: double.infinity,
@@ -169,9 +169,15 @@ Widget _buildErrorContent(ApplicationState appState, WidgetRef ref) {
           SMButton(
             text: 'Leave Room',
             variant: SMButtonVariant.tsxPrimary,
-            onPressed: () => ref
-                .read(roomLifecycleProvider.notifier)
-                .leaveRoom(),
+            onPressed: () async {
+              await ref.read(roomLifecycleProvider.notifier).exitRoom();
+              if (!context.mounted) return;
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                AppRouter.home,
+                (route) => false,
+              );
+            },
           ),
         ],
       ),
@@ -221,7 +227,6 @@ Widget _devicesListContent(
               ),
               SizedBox(height: TSXSpacing.sm),
             ],
-            Text('Per-device connection, audio, sync, and error state not yet available', style: TSXTypography.caption),
           ],
         ),
       ),
@@ -245,13 +250,22 @@ List<Widget> _buildDeviceRows(List<RoomMember> members, bool isHost, String curr
         isCurrent: true,
       ),
     );
+  } else if (members.any((m) => m.role == RoomRole.host)) {
+    rows.add(
+      DeviceRow.tsx(
+        name: 'Host',
+        role: 'HOST',
+        roleColor: TSXColors.accent,
+        isCurrent: false,
+      ),
+    );
   }
 
   // Participant rows
   for (int i = 0; i < participantMembers.length; i++) {
     final member = participantMembers[i];
     final isCurrentDevice = member.participantId == currentParticipantId;
-    if (i > 0) {
+    if (rows.isNotEmpty) {
       rows.add(Divider(color: TSXColors.surfaceBorder, height: TSXSpacing.lg));
     }
     rows.add(
@@ -321,8 +335,10 @@ Widget _preparingContent(
           SMButton(
             text: 'Back to Room',
             variant: SMButtonVariant.tsxSecondary,
-            onPressed: () =>
-                ref.read(roomLifecycleProvider.notifier).leaveRoom(),
+            onPressed: () => Navigator.pushReplacementNamed(
+              context,
+              AppRouter.roomDashboard,
+            ),
           ),
         ],
       ),

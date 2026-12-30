@@ -74,8 +74,8 @@ class JoinRoomScreen extends ConsumerWidget {
       return _buildJoinedContent(context, appState, ref, state);
     }
 
-    if (state == SMAppState.joiningRoom) {
-      return _buildJoiningContent(context, appState);
+    if (state == SMAppState.joiningRoom || state == SMAppState.preparing) {
+      return _buildJoiningContent(context, appState, ref);
     }
 
     return const _JoinRoomForm();
@@ -256,7 +256,7 @@ class JoinRoomScreen extends ConsumerWidget {
 
   Widget _buildJoiningContent(
     BuildContext context,
-    ApplicationState appState,
+    ApplicationState appState, WidgetRef ref,
   ) {
     return Center(
       child: Column(
@@ -271,7 +271,7 @@ class JoinRoomScreen extends ConsumerWidget {
           ),
           SizedBox(height: TSXSpacing.md),
           Text(
-            'Scanning local network for room code…',
+            'Connecting to the host…',
             textAlign: TextAlign.center,
             style: TSXTypography.bodyMedium,
           ),
@@ -279,11 +279,14 @@ class JoinRoomScreen extends ConsumerWidget {
           SMButton(
             text: 'Cancel',
             variant: SMButtonVariant.tsxSecondary,
-            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              context,
-              AppRouter.home,
-              (route) => false,
-            ),
+            onPressed: () {
+              ref.read(roomLifecycleProvider.notifier).leaveRoom();
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                AppRouter.home,
+                (route) => false,
+              );
+            },
           ),
         ],
       ),

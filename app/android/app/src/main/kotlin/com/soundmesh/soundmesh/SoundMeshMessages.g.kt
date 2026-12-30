@@ -901,235 +901,48 @@ data class OutputError (
   }
 }
 
-/** Generated class from Pigeon that represents data sent in messages. */
-data class ScheduleResult (
-  val success: Boolean,
-  val errorCode: String? = null,
-  val errorMessage: String? = null
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): ScheduleResult {
-      val success = pigeonVar_list[0] as Boolean
-      val errorCode = pigeonVar_list[1] as String?
-      val errorMessage = pigeonVar_list[2] as String?
-      return ScheduleResult(success, errorCode, errorMessage)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      success,
-      errorCode,
-      errorMessage,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as ScheduleResult
-    return SoundMeshMessagesPigeonUtils.deepEquals(this.success, other.success) && SoundMeshMessagesPigeonUtils.deepEquals(this.errorCode, other.errorCode) && SoundMeshMessagesPigeonUtils.deepEquals(this.errorMessage, other.errorMessage)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.success)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.errorCode)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.errorMessage)
-    return result
-  }
-  override fun toString(): String {
-    return "ScheduleResult(success=$success, errorCode=$errorCode, errorMessage=$errorMessage)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class NextFrameInfo (
-  val framePosition: Long,
-  val sequenceNumber: Long,
-  val generation: Long,
-  val sampleRate: Long,
-  val channelCount: Long
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): NextFrameInfo {
-      val framePosition = pigeonVar_list[0] as Long
-      val sequenceNumber = pigeonVar_list[1] as Long
-      val generation = pigeonVar_list[2] as Long
-      val sampleRate = pigeonVar_list[3] as Long
-      val channelCount = pigeonVar_list[4] as Long
-      return NextFrameInfo(framePosition, sequenceNumber, generation, sampleRate, channelCount)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      framePosition,
-      sequenceNumber,
-      generation,
-      sampleRate,
-      channelCount,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as NextFrameInfo
-    return SoundMeshMessagesPigeonUtils.deepEquals(this.framePosition, other.framePosition) && SoundMeshMessagesPigeonUtils.deepEquals(this.sequenceNumber, other.sequenceNumber) && SoundMeshMessagesPigeonUtils.deepEquals(this.generation, other.generation) && SoundMeshMessagesPigeonUtils.deepEquals(this.sampleRate, other.sampleRate) && SoundMeshMessagesPigeonUtils.deepEquals(this.channelCount, other.channelCount)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.framePosition)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.sequenceNumber)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.generation)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.sampleRate)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.channelCount)
-    return result
-  }
-  override fun toString(): String {
-    return "NextFrameInfo(framePosition=$framePosition, sequenceNumber=$sequenceNumber, generation=$generation, sampleRate=$sampleRate, channelCount=$channelCount)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class PipelineError (
-  val code: String,
-  val message: String,
+/**
+ * How closely this device follows the room's shared timeline.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SyncStatusUpdate (
+  /** UNSYNCHRONIZED, SYNCHRONIZING, SYNCHRONIZED or DEGRADED. */
+  val state: String,
+  /** Host clock minus this device's clock. */
+  val offsetMs: Double? = null,
+  val rttMs: Double? = null,
+  val uncertaintyMs: Double? = null,
+  /**
+   * How far playback is from its target; positive is late. Null while not
+   * playing or not yet aligned.
+   */
+  val playoutErrorMs: Double? = null,
+  val sampleCount: Long,
   val generation: Long
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PipelineError {
-      val code = pigeonVar_list[0] as String
-      val message = pigeonVar_list[1] as String
-      val generation = pigeonVar_list[2] as Long
-      return PipelineError(code, message, generation)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      code,
-      message,
-      generation,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as PipelineError
-    return SoundMeshMessagesPigeonUtils.deepEquals(this.code, other.code) && SoundMeshMessagesPigeonUtils.deepEquals(this.message, other.message) && SoundMeshMessagesPigeonUtils.deepEquals(this.generation, other.generation)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.code)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.message)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.generation)
-    return result
-  }
-  override fun toString(): String {
-    return "PipelineError(code=$code, message=$message, generation=$generation)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class TimeSyncResponse (
-  val t1: Long,
-  val t2: Long,
-  val t3: Long,
-  val generation: Long,
-  val sessionId: String,
-  val senderId: String
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): TimeSyncResponse {
-      val t1 = pigeonVar_list[0] as Long
-      val t2 = pigeonVar_list[1] as Long
-      val t3 = pigeonVar_list[2] as Long
-      val generation = pigeonVar_list[3] as Long
-      val sessionId = pigeonVar_list[4] as String
-      val senderId = pigeonVar_list[5] as String
-      return TimeSyncResponse(t1, t2, t3, generation, sessionId, senderId)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      t1,
-      t2,
-      t3,
-      generation,
-      sessionId,
-      senderId,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as TimeSyncResponse
-    return SoundMeshMessagesPigeonUtils.deepEquals(this.t1, other.t1) && SoundMeshMessagesPigeonUtils.deepEquals(this.t2, other.t2) && SoundMeshMessagesPigeonUtils.deepEquals(this.t3, other.t3) && SoundMeshMessagesPigeonUtils.deepEquals(this.generation, other.generation) && SoundMeshMessagesPigeonUtils.deepEquals(this.sessionId, other.sessionId) && SoundMeshMessagesPigeonUtils.deepEquals(this.senderId, other.senderId)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.t1)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.t2)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.t3)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.generation)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.sessionId)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.senderId)
-    return result
-  }
-  override fun toString(): String {
-    return "TimeSyncResponse(t1=$t1, t2=$t2, t3=$t3, generation=$generation, sessionId=$sessionId, senderId=$senderId)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class DriftStatus (
-  val state: String,
-  val driftMsPerSecond: Double? = null,
-  val confidence: Double? = null,
-  val generation: Long,
-  val validSampleCount: Long,
-  val timeSpanNs: Long
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): DriftStatus {
+    fun fromList(pigeonVar_list: List<Any?>): SyncStatusUpdate {
       val state = pigeonVar_list[0] as String
-      val driftMsPerSecond = pigeonVar_list[1] as Double?
-      val confidence = pigeonVar_list[2] as Double?
-      val generation = pigeonVar_list[3] as Long
-      val validSampleCount = pigeonVar_list[4] as Long
-      val timeSpanNs = pigeonVar_list[5] as Long
-      return DriftStatus(state, driftMsPerSecond, confidence, generation, validSampleCount, timeSpanNs)
+      val offsetMs = pigeonVar_list[1] as Double?
+      val rttMs = pigeonVar_list[2] as Double?
+      val uncertaintyMs = pigeonVar_list[3] as Double?
+      val playoutErrorMs = pigeonVar_list[4] as Double?
+      val sampleCount = pigeonVar_list[5] as Long
+      val generation = pigeonVar_list[6] as Long
+      return SyncStatusUpdate(state, offsetMs, rttMs, uncertaintyMs, playoutErrorMs, sampleCount, generation)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       state,
-      driftMsPerSecond,
-      confidence,
+      offsetMs,
+      rttMs,
+      uncertaintyMs,
+      playoutErrorMs,
+      sampleCount,
       generation,
-      validSampleCount,
-      timeSpanNs,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -1139,22 +952,23 @@ data class DriftStatus (
     if (this === other) {
       return true
     }
-    val other = other as DriftStatus
-    return SoundMeshMessagesPigeonUtils.deepEquals(this.state, other.state) && SoundMeshMessagesPigeonUtils.deepEquals(this.driftMsPerSecond, other.driftMsPerSecond) && SoundMeshMessagesPigeonUtils.deepEquals(this.confidence, other.confidence) && SoundMeshMessagesPigeonUtils.deepEquals(this.generation, other.generation) && SoundMeshMessagesPigeonUtils.deepEquals(this.validSampleCount, other.validSampleCount) && SoundMeshMessagesPigeonUtils.deepEquals(this.timeSpanNs, other.timeSpanNs)
+    val other = other as SyncStatusUpdate
+    return SoundMeshMessagesPigeonUtils.deepEquals(this.state, other.state) && SoundMeshMessagesPigeonUtils.deepEquals(this.offsetMs, other.offsetMs) && SoundMeshMessagesPigeonUtils.deepEquals(this.rttMs, other.rttMs) && SoundMeshMessagesPigeonUtils.deepEquals(this.uncertaintyMs, other.uncertaintyMs) && SoundMeshMessagesPigeonUtils.deepEquals(this.playoutErrorMs, other.playoutErrorMs) && SoundMeshMessagesPigeonUtils.deepEquals(this.sampleCount, other.sampleCount) && SoundMeshMessagesPigeonUtils.deepEquals(this.generation, other.generation)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.state)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.driftMsPerSecond)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.confidence)
+    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.offsetMs)
+    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.rttMs)
+    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.uncertaintyMs)
+    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.playoutErrorMs)
+    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.sampleCount)
     result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.generation)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.validSampleCount)
-    result = 31 * result + SoundMeshMessagesPigeonUtils.deepHash(this.timeSpanNs)
     return result
   }
   override fun toString(): String {
-    return "DriftStatus(state=$state, driftMsPerSecond=$driftMsPerSecond, confidence=$confidence, generation=$generation, validSampleCount=$validSampleCount, timeSpanNs=$timeSpanNs)"
+    return "SyncStatusUpdate(state=$state, offsetMs=$offsetMs, rttMs=$rttMs, uncertaintyMs=$uncertaintyMs, playoutErrorMs=$playoutErrorMs, sampleCount=$sampleCount, generation=$generation)"
   }
 }
 private open class SoundMeshMessagesPigeonCodec : StandardMessageCodec() {
@@ -1237,27 +1051,7 @@ private open class SoundMeshMessagesPigeonCodec : StandardMessageCodec() {
       }
       144.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ScheduleResult.fromList(it)
-        }
-      }
-      145.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          NextFrameInfo.fromList(it)
-        }
-      }
-      146.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          PipelineError.fromList(it)
-        }
-      }
-      147.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          TimeSyncResponse.fromList(it)
-        }
-      }
-      148.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          DriftStatus.fromList(it)
+          SyncStatusUpdate.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -1325,24 +1119,8 @@ private open class SoundMeshMessagesPigeonCodec : StandardMessageCodec() {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is ScheduleResult -> {
+      is SyncStatusUpdate -> {
         stream.write(144)
-        writeValue(stream, value.toList())
-      }
-      is NextFrameInfo -> {
-        stream.write(145)
-        writeValue(stream, value.toList())
-      }
-      is PipelineError -> {
-        stream.write(146)
-        writeValue(stream, value.toList())
-      }
-      is TimeSyncResponse -> {
-        stream.write(147)
-        writeValue(stream, value.toList())
-      }
-      is DriftStatus -> {
-        stream.write(148)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1354,7 +1132,6 @@ private open class SoundMeshMessagesPigeonCodec : StandardMessageCodec() {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface AudioOutputPlatform {
   fun getOutputState(): OutputState
-  fun scheduleFrame(framePosition: Long, targetNativeTimeNanos: Long, generation: Long): ScheduleResult
 
   companion object {
     /** The codec used by AudioOutputPlatform. */
@@ -1371,25 +1148,6 @@ interface AudioOutputPlatform {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.getOutputState())
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.AudioOutputPlatform.scheduleFrame$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val framePositionArg = args[0] as Long
-            val targetNativeTimeNanosArg = args[1] as Long
-            val generationArg = args[2] as Long
-            val wrapped: List<Any?> = try {
-              listOf(api.scheduleFrame(framePositionArg, targetNativeTimeNanosArg, generationArg))
             } catch (exception: Throwable) {
               SoundMeshMessagesPigeonUtils.wrapError(exception)
             }
@@ -1871,7 +1629,6 @@ interface AudioCapturePlatform {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface AudioReceivePlatform {
   fun getReceiveState(): ReceiveState
-  fun getNextFrameInfo(): NextFrameInfo?
 
   companion object {
     /** The codec used by AudioReceivePlatform. */
@@ -1888,21 +1645,6 @@ interface AudioReceivePlatform {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.getReceiveState())
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.AudioReceivePlatform.getNextFrameInfo$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getNextFrameInfo())
             } catch (exception: Throwable) {
               SoundMeshMessagesPigeonUtils.wrapError(exception)
             }
@@ -2112,39 +1854,20 @@ class AudioReceiveFlutterApi(private val binaryMessenger: BinaryMessenger, priva
       }
     }
   }
-  suspend fun onAudioLevelUpdate(peakAmplitudeArg: Long, isSilentArg: Boolean)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.AudioReceiveFlutterApi.onAudioLevelUpdate$separatedMessageChannelSuffix"
-      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(peakAmplitudeArg, isSilentArg)) {
-        if (it is List<*>) {
-          if (it.size > 1) {
-            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
-          } else {
-            continuation.resume(Unit)
-          }
-        } else {
-          continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
-        } 
-      }
-    }
-  }
 }
 /** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
-class DriftFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
+class SyncFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
   companion object {
-    /** The codec used by DriftFlutterApi. */
+    /** The codec used by SyncFlutterApi. */
     val codec: MessageCodec<Any?> by lazy {
       SoundMeshMessagesPigeonCodec()
     }
   }
-  suspend fun onDriftStatusChanged(statusArg: DriftStatus)
+  suspend fun onSyncStatusChanged(statusArg: SyncStatusUpdate)
 {
     val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
     return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.DriftFlutterApi.onDriftStatusChanged$separatedMessageChannelSuffix"
+      val channelName = "dev.flutter.pigeon.soundmesh.SyncFlutterApi.onSyncStatusChanged$separatedMessageChannelSuffix"
       val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
       channel.send(listOf(statusArg)) {
         if (it is List<*>) {
@@ -2156,214 +1879,6 @@ class DriftFlutterApi(private val binaryMessenger: BinaryMessenger, private val 
         } else {
           continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
         } 
-      }
-    }
-  }
-}
-/** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
-class PipelineFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
-  companion object {
-    /** The codec used by PipelineFlutterApi. */
-    val codec: MessageCodec<Any?> by lazy {
-      SoundMeshMessagesPigeonCodec()
-    }
-  }
-  suspend fun onPipelineStateChanged(stateArg: String, generationArg: Long)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onPipelineStateChanged$separatedMessageChannelSuffix"
-      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(stateArg, generationArg)) {
-        if (it is List<*>) {
-          if (it.size > 1) {
-            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
-          } else {
-            continuation.resume(Unit)
-          }
-        } else {
-          continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
-        } 
-      }
-    }
-  }
-  suspend fun onPipelineError(errorArg: PipelineError)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onPipelineError$separatedMessageChannelSuffix"
-      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(errorArg)) {
-        if (it is List<*>) {
-          if (it.size > 1) {
-            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
-          } else {
-            continuation.resume(Unit)
-          }
-        } else {
-          continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
-        } 
-      }
-    }
-  }
-  suspend fun onTimeSyncResponse(responseArg: TimeSyncResponse)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onTimeSyncResponse$separatedMessageChannelSuffix"
-      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(responseArg)) {
-        if (it is List<*>) {
-          if (it.size > 1) {
-            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
-          } else {
-            continuation.resume(Unit)
-          }
-        } else {
-          continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
-        } 
-      }
-    }
-  }
-  suspend fun onSyncStateChanged(stateArg: String, generationArg: Long)
-{
-    val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-    return suspendCancellableCoroutine { continuation ->
-      val channelName = "dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onSyncStateChanged$separatedMessageChannelSuffix"
-      val channel = BasicMessageChannel<Any?>(binaryMessenger, channelName, codec)
-      channel.send(listOf(stateArg, generationArg)) {
-        if (it is List<*>) {
-          if (it.size > 1) {
-            continuation.resumeWithException(FlutterError(it[0] as String, it[1] as String, it[2] as String?))
-          } else {
-            continuation.resume(Unit)
-          }
-        } else {
-          continuation.resumeWithException(SoundMeshMessagesPigeonUtils.createConnectionError(channelName))
-        } 
-      }
-    }
-  }
-}
-/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
-interface PipelinePlatform {
-  suspend fun startPipeline()
-  suspend fun stopPipeline()
-  fun getPipelineGeneration(): Long
-  fun getPipelineState(): String
-  fun getSyncState(): String
-  fun updateSyncState(state: String, generation: Long, offsetMs: Double, driftMsPerSecond: Double?)
-
-  companion object {
-    /** The codec used by PipelinePlatform. */
-    val codec: MessageCodec<Any?> by lazy {
-      SoundMeshMessagesPigeonCodec()
-    }
-    /** Sets up an instance of `PipelinePlatform` to handle messages through the `binaryMessenger`. */
-    @JvmOverloads
-    fun setUp(binaryMessenger: BinaryMessenger, api: PipelinePlatform?, messageChannelSuffix: String = "") {
-      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.startPipeline$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                api.startPipeline()
-                listOf(null)
-              } catch (exception: Throwable) {
-                SoundMeshMessagesPigeonUtils.wrapError(exception)
-              }
-              reply.reply(wrapped)
-            }
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.stopPipeline$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            CoroutineScope(Dispatchers.Main).launch {
-              val wrapped: List<Any?> = try {
-                api.stopPipeline()
-                listOf(null)
-              } catch (exception: Throwable) {
-                SoundMeshMessagesPigeonUtils.wrapError(exception)
-              }
-              reply.reply(wrapped)
-            }
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.getPipelineGeneration$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getPipelineGeneration())
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.getPipelineState$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getPipelineState())
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.getSyncState$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getSyncState())
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.soundmesh.PipelinePlatform.updateSyncState$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val stateArg = args[0] as String
-            val generationArg = args[1] as Long
-            val offsetMsArg = args[2] as Double
-            val driftMsPerSecondArg = args[3] as Double?
-            val wrapped: List<Any?> = try {
-              api.updateSyncState(stateArg, generationArg, offsetMsArg, driftMsPerSecondArg)
-              listOf(null)
-            } catch (exception: Throwable) {
-              SoundMeshMessagesPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
       }
     }
   }

@@ -1,192 +1,148 @@
 package com.soundmesh.soundmesh.transport
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.test.TestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
-import org.junit.Assert.*
-import org.junit.Before
+import com.soundmesh.soundmesh.CaptureMetadata
+import com.soundmesh.soundmesh.ReceiveStats
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Tests for AudioReceiveEngine generation handling.
- * Verifies that AUDIO_PACKET cannot establish the stream generation -
- * only AUDIO_STREAM_INFO / AUDIO_STREAM_START can do that.
- */
 class AudioReceiveEngineTest {
+    private val events = mutableListOf<String>()
+    private var stats: ReceiveStats? = null
+    private val receiver = AudioReceiveEngine(
+        startOutput = { format, _ -> events += "start:${format.sessionId}" },
+        stopOutput = { events += "stop" },
+        notifyState = { state, s -> events += state; stats = s },
+        clock = { 0L },
+    )
 
-    private val testDispatcher = TestDispatcher()
-    private val testScope = TestScope(testDispatcher)
-    private var receivedStates = mutableListOf<String>()
-    private var receivedStats: ReceiveStats? = null
-    private var receivedAmplitude = mutableListOf<Pair<Int, Boolean>>()
+    private fun format(session: String, generation: Long) =
+        AudioReceiveEngine.Format(session, generation, 44_100, 2, 350)
 
-    private lateinit var engine: AudioReceiveEngine
+    private fun packet(generation: Long, sequence: Int, sample: Int = 0) =
+        AudioPacket(generation, sequence, 0, 44_100, 2, ByteArray(3528) { if (it % 2 == 0) sample.toByte() else (sample shr 8).toByte() })
 
-    @Before
-    fun setup() {
-        receivedStates.clear()
-        receivedStats = null
-        receivedAmplitude.clear()
-
-        engine = AudioReceiveEngine(
-            scope = testScope,
-            notifyStreamState = { state, stats ->
-                receivedStates.add(state)
-                receivedStats = stats
-            },
-            notifyAudioLevel = { peak, silent ->
-                receivedAmplitude.add(peak to silent)
-            }
-        )
+    private fun begin(session: String, generation: Long) {
+        receiver.onStreamInfo(format(session, generation))
+        receiver.onStreamStart(generation)
     }
 
-    private fun makePacket(
-        generation: Long,
-        sequence: Int,
-        payload: ByteArray = ByteArray(3528)
-    ): AudioPacket {
-        return AudioPacket(
-            streamGeneration = generation,
-            sequenceNumber = sequence,
-            captureTimestampNanos = SystemClock.elapsedRealtimeNanos(),
-            sampleRate = 44100,
-            channelCount = 2,
-            payload = payload
-        )
+    private fun received(): Long {
+        receiver.report()
+        return stats?.packetsReceived ?: 0
     }
 
     @Test
-    fun `packet before stream info is discarded`() = runTest {
-        // Send packet before any stream info/start
-        val packet = makePacket(generation = 5, sequence = 0)
-        engine.onAudioPacket(packet)
-
-        // Engine should not be receiving
-        assertFalse("Engine should not be receiving without stream info/start", engine.getState().state == "STREAMING")
-        assertEquals("No stats should be reported", 0, receivedStats?.packetsReceived ?: 0)
+    fun packetsBeforeAStreamAreIgnored() {
+        receiver.onAudioPacket(packet(5, 0))
+        assertEquals("IDLE", receiver.getState().state)
     }
 
     @Test
-    fun `stale packet from previous generation is discarded`() = runTest {
-        // Establish generation 5 via stream info
-        engine.onStreamInfo("session1", 5, 44100, 2)
-
-        // Send stale packet from generation 4
-        val stalePacket = makePacket(generation = 4, sequence = 10)
-        engine.onAudioPacket(stalePacket)
-
-        // Should be discarded, not counted
-        assertEquals("Stale packet should be discarded", 0, receivedStats?.packetsReceived ?: 0)
+    fun onlyTheCurrentGenerationIsAccepted() {
+        begin("s", 5)
+        receiver.onAudioPacket(packet(4, 0))
+        receiver.onAudioPacket(packet(6, 0))
+        receiver.onAudioPacket(packet(5, 0))
+        assertEquals(1L, received())
     }
 
     @Test
-    fun `current generation packet is accepted after stream info`() = runTest {
-        // Establish generation 5 via stream info
-        engine.onStreamInfo("session1", 5, 44100, 2)
-        // Start receiving
-        engine.onStreamStart(5)
-
-        // Send current generation packet
-        val packet = makePacket(generation = 5, sequence = 0)
-        engine.onAudioPacket(packet)
-
-        // Should be accepted
-        assertEquals("Current generation packet should be accepted", 1, receivedStats?.packetsReceived ?: 0)
+    fun aRestartedHostWithALowerGenerationStillPlays() {
+        begin("before", 7)
+        receiver.onStreamStop(7)
+        begin("after", 1)
+        receiver.onAudioPacket(packet(1, 0))
+        assertEquals(1L, received())
+        assertEquals(listOf("start:before", "stop", "start:after"), events.filter { it.startsWith("st") })
     }
 
     @Test
-    fun `future generation packet is rejected`() = runTest {
-        // Establish generation 5
-        engine.onStreamInfo("session1", 5, 44100, 2)
-        engine.onStreamStart(5)
-
-        // Send future generation packet
-        val futurePacket = makePacket(generation = 6, sequence = 0)
-        engine.onAudioPacket(futurePacket)
-
-        // Should be rejected
-        assertEquals("Future generation packet should be rejected", 0, receivedStats?.packetsReceived ?: 0)
+    fun reannouncingARunningStreamDoesNotInterruptIt() {
+        begin("s", 1)
+        begin("s", 1)
+        assertEquals(1, events.count { it == "start:s" })
+        assertFalse("stop" in events)
     }
 
     @Test
-    fun `generation reset allows new stream`() = runTest {
-        // First stream: generation 5
-        engine.onStreamInfo("session1", 5, 44100, 2)
-        engine.onStreamStart(5)
-        val packet1 = makePacket(generation = 5, sequence = 0)
-        engine.onAudioPacket(packet1)
-        assertEquals(1, receivedStats?.packetsReceived ?: 0)
-
-        // Stop first stream
-        engine.onStreamStop(5)
-
-        // New stream: generation 6
-        engine.onStreamInfo("session2", 6, 44100, 2)
-        engine.onStreamStart(6)
-
-        // Packet from new generation should be accepted
-        val packet2 = makePacket(generation = 6, sequence = 0)
-        engine.onAudioPacket(packet2)
-        assertEquals("New generation packet should be accepted after reset", 1, receivedStats?.packetsReceived ?: 0)
+    fun joiningMidStreamIsNotCountedAsLoss() {
+        begin("s", 1)
+        receiver.onAudioPacket(packet(1, 5_000))
+        receiver.onAudioPacket(packet(1, 5_003))
+        assertEquals(2L, received())
+        assertEquals(2L, stats!!.packetsLost)
+        assertEquals(0L, stats!!.packetsOutOfOrder)
     }
 
     @Test
-    fun `late packet from previous generation after reset is discarded`() = runTest {
-        // First stream: generation 5
-        engine.onStreamInfo("session1", 5, 44100, 2)
-        engine.onStreamStart(5)
-        val packet1 = makePacket(generation = 5, sequence = 10)
-        engine.onAudioPacket(packet1)
-        assertEquals(1, receivedStats?.packetsReceived ?: 0)
+    fun negativeSamplesAreMeasuredCorrectly() {
+        begin("s", 1)
+        receiver.onAudioPacket(packet(1, 0, sample = -1_000))
+        receiver.report()
+        assertEquals(1_000L, stats!!.peakAmplitude)
+        assertFalse(stats!!.isSilent)
+    }
 
-        // Stop first stream
-        engine.onStreamStop(5)
+    // ---- Host side ----
 
-        // New stream: generation 6
-        engine.onStreamInfo("session2", 6, 44100, 2)
-        engine.onStreamStart(6)
+    private val control = mutableListOf<String>()
+    private val targeted = mutableListOf<String>()
+    private val audio = mutableListOf<String>()
+    private val local = mutableListOf<AudioPacket>()
+    private val transport = AudioTransportEngine(
+        broadcastControl = { control += JSONObject(it).optString("messageType", "") },
+        broadcastAudio = { audio += it },
+        sendTo = { id, raw -> targeted += id + ":" + JSONObject(raw).optString("messageType", "") },
+        onPacket = { local += it },
+        notifyState = { _, _ -> },
+        clock = { 0L },
+    )
 
-        // Late packet from old generation 5 arrives
-        val latePacket = makePacket(generation = 5, sequence = 11)
-        engine.onAudioPacket(latePacket)
+    private fun capture(generation: Long) = CaptureMetadata("session$generation", generation, 44_100, 2, 0)
 
-        // Should be discarded as stale
-        assertEquals("Late stale packet should be discarded", 1, receivedStats?.packetsReceived ?: 0)
+    @Test
+    fun streamingWorksAgainAfterStopping() {
+        for (generation in 1L..3L) {
+            audio.clear()
+            transport.start(capture(generation))
+            transport.onPcmFrame(ByteArray(3528), 3528, 1_000_000_000)
+            transport.stop()
+            assertEquals(1, audio.size)
+        }
+        assertEquals(3, control.count { it == "AUDIO_STREAM_STOP" })
     }
 
     @Test
-    fun `stream start before stream info adopts generation (reordering fallback)`() = runTest {
-        // Stream start arrives before stream info (network reordering)
-        engine.onStreamStart(7)
-
-        // Should adopt generation 7
-        val state = engine.getState()
-        assertEquals("Should be STREAMING after stream start", "STREAMING", state.state)
-
-        // Then stream info arrives with same generation
-        engine.onStreamInfo("session1", 7, 44100, 2)
-
-        // Packets should be accepted
-        val packet = makePacket(generation = 7, sequence = 0)
-        engine.onAudioPacket(packet)
-        assertEquals("Packet should be accepted after stream info", 1, receivedStats?.packetsReceived ?: 0)
+    fun lateJoinersAreToldAboutTheRunningStream() {
+        transport.onParticipantConnected("early")
+        transport.start(capture(1))
+        transport.onParticipantConnected("late")
+        assertEquals(listOf("late:AUDIO_STREAM_INFO", "late:AUDIO_STREAM_START"), targeted)
     }
 
     @Test
-    fun `stream start with different generation before stream info`() = runTest {
-        // Stream start arrives with generation 8
-        engine.onStreamStart(8)
+    fun packetsAreCutEvenlyWhateverTheReadSize() {
+        transport.start(capture(1))
+        repeat(10) { transport.onPcmFrame(ByteArray(5_000), 5_000, 1_000_000_000L + it * 28_344_671L) }
+        assertEquals(50_000 / 3528, local.size)
+        assertEquals((0 until local.size).toList(), local.map { it.sequenceNumber })
+        local.zipWithNext { a, b ->
+            val gapMs = (b.captureTimestampNanos - a.captureTimestampNanos) / 1e6
+            assertTrue("gap was $gapMs ms", gapMs > 19.5 && gapMs < 20.5)
+        }
+    }
 
-        // Then stream info arrives with DIFFERENT generation 9
-        // This should NOT happen in normal operation but we handle it
-        engine.onStreamInfo("session1", 9, 44100, 2)
-
-        // The stream info should update to the newer generation
-        // Packets from generation 9 should work
-        val packet = makePacket(generation = 9, sequence = 0)
-        engine.onAudioPacket(packet)
-        // Note: current implementation doesn't update generation in onStreamInfo if already receiving
-        // This test documents the current behavior
+    @Test
+    fun whatTheHostSendsIsWhatAParticipantPlays() {
+        transport.start(capture(1))
+        val pcm = ByteArray(3528) { it.toByte() }
+        transport.onPcmFrame(pcm, pcm.size, 1_000_000_000)
+        val payload = JSONObject(audio.single()).optJSONObject("payload")!!
+        val decoded = AudioPacket.fromByteArray(java.util.Base64.getDecoder().decode(payload.optString("data", "")))!!
+        assertEquals(1L, decoded.streamGeneration)
+        assertTrue(decoded.payload.contentEquals(pcm))
     }
 }

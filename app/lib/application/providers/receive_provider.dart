@@ -34,7 +34,7 @@ class ReceiveUiStateData {
     return ReceiveUiStateData(
       state: state ?? this.state,
       stats: stats ?? this.stats,
-      error: error ?? this.error,
+      error: error,
       peakAmplitude: peakAmplitude ?? this.peakAmplitude,
       isSilent: isSilent ?? this.isSilent,
     );
@@ -62,7 +62,6 @@ class ReceiveStateNotifier extends StateNotifier<ReceiveUiStateData> with Widget
   }
 
   void handleStreamStateChanged(String stateStr, ReceiveStats? stats) {
-    debugPrint('[Receive] Native stream state change: $stateStr');
     final uiState = _parseState(stateStr);
     state = state.copyWith(
       state: uiState,
@@ -72,16 +71,6 @@ class ReceiveStateNotifier extends StateNotifier<ReceiveUiStateData> with Widget
       peakAmplitude: (uiState == ReceiveUiState.receiving) ? (stats?.peakAmplitude ?? 0) : 0,
       isSilent: (uiState == ReceiveUiState.receiving) ? (stats?.isSilent ?? true) : true,
     );
-  }
-
-  void handleAudioLevelUpdate(int peakAmplitude, bool isSilent) {
-    // Only update if we're in receiving state; otherwise ignore (meter should be zero)
-    if (state.state == ReceiveUiState.receiving) {
-      state = state.copyWith(
-        peakAmplitude: peakAmplitude,
-        isSilent: isSilent,
-      );
-    }
   }
 
   void handleError(String code, String message) {
@@ -126,11 +115,6 @@ class _ReceiveFlutterApiImpl implements AudioReceiveFlutterApi {
   @override
   void onStreamStateChanged(String state, ReceiveStats? stats) {
     _notifier.handleStreamStateChanged(state, stats);
-  }
-
-  @override
-  void onAudioLevelUpdate(int peakAmplitude, bool isSilent) {
-    _notifier.handleAudioLevelUpdate(peakAmplitude, isSilent);
   }
 }
 

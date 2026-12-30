@@ -963,309 +963,74 @@ class OutputError {
   }
 }
 
-class ScheduleResult {
-  ScheduleResult({
-    required this.success,
-    this.errorCode,
-    this.errorMessage,
-  });
-
-  bool success;
-
-  String? errorCode;
-
-  String? errorMessage;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      success,
-      errorCode,
-      errorMessage,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static ScheduleResult decode(Object result) {
-    result as List<Object?>;
-    return ScheduleResult(
-      success: result[0]! as bool,
-      errorCode: result[1] as String?,
-      errorMessage: result[2] as String?,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! ScheduleResult || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(success, other.success) && _deepEquals(errorCode, other.errorCode) && _deepEquals(errorMessage, other.errorMessage);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'ScheduleResult(success: $success, errorCode: $errorCode, errorMessage: $errorMessage)';
-  }
-}
-
-class NextFrameInfo {
-  NextFrameInfo({
-    required this.framePosition,
-    required this.sequenceNumber,
-    required this.generation,
-    required this.sampleRate,
-    required this.channelCount,
-  });
-
-  int framePosition;
-
-  int sequenceNumber;
-
-  int generation;
-
-  int sampleRate;
-
-  int channelCount;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      framePosition,
-      sequenceNumber,
-      generation,
-      sampleRate,
-      channelCount,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static NextFrameInfo decode(Object result) {
-    result as List<Object?>;
-    return NextFrameInfo(
-      framePosition: result[0]! as int,
-      sequenceNumber: result[1]! as int,
-      generation: result[2]! as int,
-      sampleRate: result[3]! as int,
-      channelCount: result[4]! as int,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! NextFrameInfo || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(framePosition, other.framePosition) && _deepEquals(sequenceNumber, other.sequenceNumber) && _deepEquals(generation, other.generation) && _deepEquals(sampleRate, other.sampleRate) && _deepEquals(channelCount, other.channelCount);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'NextFrameInfo(framePosition: $framePosition, sequenceNumber: $sequenceNumber, generation: $generation, sampleRate: $sampleRate, channelCount: $channelCount)';
-  }
-}
-
-class PipelineError {
-  PipelineError({
-    required this.code,
-    required this.message,
-    required this.generation,
-  });
-
-  String code;
-
-  String message;
-
-  int generation;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      code,
-      message,
-      generation,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static PipelineError decode(Object result) {
-    result as List<Object?>;
-    return PipelineError(
-      code: result[0]! as String,
-      message: result[1]! as String,
-      generation: result[2]! as int,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! PipelineError || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(code, other.code) && _deepEquals(message, other.message) && _deepEquals(generation, other.generation);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'PipelineError(code: $code, message: $message, generation: $generation)';
-  }
-}
-
-class TimeSyncResponse {
-  TimeSyncResponse({
-    required this.t1,
-    required this.t2,
-    required this.t3,
-    required this.generation,
-    required this.sessionId,
-    required this.senderId,
-  });
-
-  int t1;
-
-  int t2;
-
-  int t3;
-
-  int generation;
-
-  String sessionId;
-
-  String senderId;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      t1,
-      t2,
-      t3,
-      generation,
-      sessionId,
-      senderId,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static TimeSyncResponse decode(Object result) {
-    result as List<Object?>;
-    return TimeSyncResponse(
-      t1: result[0]! as int,
-      t2: result[1]! as int,
-      t3: result[2]! as int,
-      generation: result[3]! as int,
-      sessionId: result[4]! as String,
-      senderId: result[5]! as String,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! TimeSyncResponse || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(t1, other.t1) && _deepEquals(t2, other.t2) && _deepEquals(t3, other.t3) && _deepEquals(generation, other.generation) && _deepEquals(sessionId, other.sessionId) && _deepEquals(senderId, other.senderId);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'TimeSyncResponse(t1: $t1, t2: $t2, t3: $t3, generation: $generation, sessionId: $sessionId, senderId: $senderId)';
-  }
-}
-
-class DriftStatus {
-  DriftStatus({
+/// How closely this device follows the room's shared timeline.
+class SyncStatusUpdate {
+  SyncStatusUpdate({
     required this.state,
-    this.driftMsPerSecond,
-    this.confidence,
+    this.offsetMs,
+    this.rttMs,
+    this.uncertaintyMs,
+    this.playoutErrorMs,
+    required this.sampleCount,
     required this.generation,
-    required this.validSampleCount,
-    required this.timeSpanNs,
   });
 
+  /// UNSYNCHRONIZED, SYNCHRONIZING, SYNCHRONIZED or DEGRADED.
   String state;
 
-  double? driftMsPerSecond;
+  /// Host clock minus this device's clock.
+  double? offsetMs;
 
-  double? confidence;
+  double? rttMs;
+
+  double? uncertaintyMs;
+
+  /// How far playback is from its target; positive is late. Null while not
+  /// playing or not yet aligned.
+  double? playoutErrorMs;
+
+  int sampleCount;
 
   int generation;
-
-  int validSampleCount;
-
-  int timeSpanNs;
 
   List<Object?> _toList() {
     return <Object?>[
       state,
-      driftMsPerSecond,
-      confidence,
+      offsetMs,
+      rttMs,
+      uncertaintyMs,
+      playoutErrorMs,
+      sampleCount,
       generation,
-      validSampleCount,
-      timeSpanNs,
     ];
   }
 
   Object encode() {
     return _toList();  }
 
-  static DriftStatus decode(Object result) {
+  static SyncStatusUpdate decode(Object result) {
     result as List<Object?>;
-    return DriftStatus(
+    return SyncStatusUpdate(
       state: result[0]! as String,
-      driftMsPerSecond: result[1] as double?,
-      confidence: result[2] as double?,
-      generation: result[3]! as int,
-      validSampleCount: result[4]! as int,
-      timeSpanNs: result[5]! as int,
+      offsetMs: result[1] as double?,
+      rttMs: result[2] as double?,
+      uncertaintyMs: result[3] as double?,
+      playoutErrorMs: result[4] as double?,
+      sampleCount: result[5]! as int,
+      generation: result[6]! as int,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! DriftStatus || other.runtimeType != runtimeType) {
+    if (other is! SyncStatusUpdate || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(state, other.state) && _deepEquals(driftMsPerSecond, other.driftMsPerSecond) && _deepEquals(confidence, other.confidence) && _deepEquals(generation, other.generation) && _deepEquals(validSampleCount, other.validSampleCount) && _deepEquals(timeSpanNs, other.timeSpanNs);
+    return _deepEquals(state, other.state) && _deepEquals(offsetMs, other.offsetMs) && _deepEquals(rttMs, other.rttMs) && _deepEquals(uncertaintyMs, other.uncertaintyMs) && _deepEquals(playoutErrorMs, other.playoutErrorMs) && _deepEquals(sampleCount, other.sampleCount) && _deepEquals(generation, other.generation);
   }
 
   @override
@@ -1274,7 +1039,7 @@ class DriftStatus {
 
   @override
   String toString() {
-    return 'DriftStatus(state: $state, driftMsPerSecond: $driftMsPerSecond, confidence: $confidence, generation: $generation, validSampleCount: $validSampleCount, timeSpanNs: $timeSpanNs)';
+    return 'SyncStatusUpdate(state: $state, offsetMs: $offsetMs, rttMs: $rttMs, uncertaintyMs: $uncertaintyMs, playoutErrorMs: $playoutErrorMs, sampleCount: $sampleCount, generation: $generation)';
   }
 }
 
@@ -1331,20 +1096,8 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is OutputError) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is ScheduleResult) {
+    }    else if (value is SyncStatusUpdate) {
       buffer.putUint8(144);
-      writeValue(buffer, value.encode());
-    }    else if (value is NextFrameInfo) {
-      buffer.putUint8(145);
-      writeValue(buffer, value.encode());
-    }    else if (value is PipelineError) {
-      buffer.putUint8(146);
-      writeValue(buffer, value.encode());
-    }    else if (value is TimeSyncResponse) {
-      buffer.putUint8(147);
-      writeValue(buffer, value.encode());
-    }    else if (value is DriftStatus) {
-      buffer.putUint8(148);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1385,15 +1138,7 @@ class _PigeonCodec extends StandardMessageCodec {
       case 143:
         return OutputError.decode(readValue(buffer)!);
       case 144:
-        return ScheduleResult.decode(readValue(buffer)!);
-      case 145:
-        return NextFrameInfo.decode(readValue(buffer)!);
-      case 146:
-        return PipelineError.decode(readValue(buffer)!);
-      case 147:
-        return TimeSyncResponse.decode(readValue(buffer)!);
-      case 148:
-        return DriftStatus.decode(readValue(buffer)!);
+        return SyncStatusUpdate.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1430,25 +1175,6 @@ class AudioOutputPlatform {
     )
     ;
     return pigeonVar_replyValue! as OutputState;
-  }
-
-  Future<ScheduleResult> scheduleFrame(int framePosition, int targetNativeTimeNanos, int generation) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.AudioOutputPlatform.scheduleFrame$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[framePosition, targetNativeTimeNanos, generation]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as ScheduleResult;
   }
 }
 
@@ -1969,25 +1695,6 @@ class AudioReceivePlatform {
     ;
     return pigeonVar_replyValue! as ReceiveState;
   }
-
-  Future<NextFrameInfo?> getNextFrameInfo() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.AudioReceivePlatform.getNextFrameInfo$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-    return pigeonVar_replyValue as NextFrameInfo?;
-  }
 }
 
 abstract class NetworkFlutterApi {
@@ -2200,8 +1907,6 @@ abstract class AudioReceiveFlutterApi {
 
   void onStreamStateChanged(String state, ReceiveStats? stats);
 
-  void onAudioLevelUpdate(int peakAmplitude, bool isSilent);
-
   static void setUp(AudioReceiveFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
@@ -2226,50 +1931,28 @@ abstract class AudioReceiveFlutterApi {
         });
       }
     }
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.AudioReceiveFlutterApi.onAudioLevelUpdate$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final int arg_peakAmplitude = args[0]! as int;
-          final bool arg_isSilent = args[1]! as bool;
-          try {
-            api.onAudioLevelUpdate(arg_peakAmplitude, arg_isSilent);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
   }
 }
 
-abstract class DriftFlutterApi {
+abstract class SyncFlutterApi {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
-  void onDriftStatusChanged(DriftStatus status);
+  void onSyncStatusChanged(SyncStatusUpdate status);
 
-  static void setUp(DriftFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
+  static void setUp(SyncFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.DriftFlutterApi.onDriftStatusChanged$messageChannelSuffix', pigeonChannelCodec,
+          'dev.flutter.pigeon.soundmesh.SyncFlutterApi.onSyncStatusChanged$messageChannelSuffix', pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final DriftStatus arg_status = args[0]! as DriftStatus;
+          final SyncStatusUpdate arg_status = args[0]! as SyncStatusUpdate;
           try {
-            api.onDriftStatusChanged(arg_status);
+            api.onSyncStatusChanged(arg_status);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
@@ -2279,232 +1962,5 @@ abstract class DriftFlutterApi {
         });
       }
     }
-  }
-}
-
-abstract class PipelineFlutterApi {
-  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
-
-  void onPipelineStateChanged(String state, int generation);
-
-  void onPipelineError(PipelineError error);
-
-  void onTimeSyncResponse(TimeSyncResponse response);
-
-  void onSyncStateChanged(String state, int generation);
-
-  static void setUp(PipelineFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onPipelineStateChanged$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final String arg_state = args[0]! as String;
-          final int arg_generation = args[1]! as int;
-          try {
-            api.onPipelineStateChanged(arg_state, arg_generation);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onPipelineError$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final PipelineError arg_error = args[0]! as PipelineError;
-          try {
-            api.onPipelineError(arg_error);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onTimeSyncResponse$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final TimeSyncResponse arg_response = args[0]! as TimeSyncResponse;
-          try {
-            api.onTimeSyncResponse(arg_response);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
-    {
-      final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.soundmesh.PipelineFlutterApi.onSyncStateChanged$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
-      if (api == null) {
-        pigeonVar_channel.setMessageHandler(null);
-      } else {
-        pigeonVar_channel.setMessageHandler((Object? message) async {
-          final List<Object?> args = message! as List<Object?>;
-          final String arg_state = args[0]! as String;
-          final int arg_generation = args[1]! as int;
-          try {
-            api.onSyncStateChanged(arg_state, arg_generation);
-            return wrapResponse(empty: true);
-          } on PlatformException catch (e) {
-            return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
-          }
-        });
-      }
-    }
-  }
-}
-
-class PipelinePlatform {
-  /// Constructor for [PipelinePlatform]. The [binaryMessenger] named argument is
-  /// available for dependency injection. If it is left null, the default
-  /// BinaryMessenger will be used which routes to the host platform.
-  PipelinePlatform({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
-  final BinaryMessenger? pigeonVar_binaryMessenger;
-
-  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
-
-  final String pigeonVar_messageChannelSuffix;
-
-  Future<void> startPipeline() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.startPipeline$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-  }
-
-  Future<void> stopPipeline() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.stopPipeline$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-  }
-
-  Future<int> getPipelineGeneration() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.getPipelineGeneration$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as int;
-  }
-
-  Future<String> getPipelineState() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.getPipelineState$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as String;
-  }
-
-  Future<String> getSyncState() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.getSyncState$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as String;
-  }
-
-  Future<void> updateSyncState(String state, int generation, double offsetMs, double? driftMsPerSecond) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.soundmesh.PipelinePlatform.updateSyncState$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[state, generation, offsetMs, driftMsPerSecond]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
   }
 }

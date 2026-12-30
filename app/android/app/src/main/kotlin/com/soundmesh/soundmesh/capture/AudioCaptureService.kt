@@ -81,6 +81,7 @@ class AudioCaptureService : Service() {
         stopListener?.invoke()
         stopListener = null
         AudioCaptureService.setServiceInstance(null)
+        currentStreamState = null
         Log.d(TAG, "Foreground service stopped")
     }
 

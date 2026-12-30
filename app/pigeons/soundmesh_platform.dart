@@ -165,14 +165,6 @@ class OutputError {
 @HostApi()
 abstract class AudioOutputPlatform {
   OutputState getOutputState();
-  ScheduleResult scheduleFrame(int framePosition, int targetNativeTimeNanos, int generation);
-}
-
-class ScheduleResult {
-  final bool success;
-  final String? errorCode;
-  final String? errorMessage;
-  ScheduleResult({required this.success, this.errorCode, this.errorMessage});
 }
 
 @FlutterApi()
@@ -228,22 +220,6 @@ abstract class AudioCapturePlatform {
 @HostApi()
 abstract class AudioReceivePlatform {
   ReceiveState getReceiveState();
-  NextFrameInfo? getNextFrameInfo();
-}
-
-class NextFrameInfo {
-  final int framePosition;
-  final int sequenceNumber;
-  final int generation;
-  final int sampleRate;
-  final int channelCount;
-  NextFrameInfo({
-    required this.framePosition,
-    required this.sequenceNumber,
-    required this.generation,
-    required this.sampleRate,
-    required this.channelCount,
-  });
 }
 
 @FlutterApi()
@@ -265,71 +241,35 @@ abstract class AudioCaptureFlutterApi {
 @FlutterApi()
 abstract class AudioReceiveFlutterApi {
   void onStreamStateChanged(String state, ReceiveStats? stats);
-  void onAudioLevelUpdate(int peakAmplitude, bool isSilent);
 }
 
-class PipelineError {
-  final String code;
-  final String message;
-  final int generation;
-  PipelineError({required this.code, required this.message, required this.generation});
-}
-
-class TimeSyncResponse {
-  final int t1;
-  final int t2;
-  final int t3;
-  final int generation;
-  final String sessionId;
-  final String senderId;
-  TimeSyncResponse({
-    required this.t1,
-    required this.t2,
-    required this.t3,
-    required this.generation,
-    required this.sessionId,
-    required this.senderId,
-  });
-}
-
-class DriftStatus {
+/// How closely this device follows the room's shared timeline.
+class SyncStatusUpdate {
+  /// UNSYNCHRONIZED, SYNCHRONIZING, SYNCHRONIZED or DEGRADED.
   final String state;
-  final double? driftMsPerSecond;
-  final double? confidence;
+
+  /// Host clock minus this device's clock.
+  final double? offsetMs;
+  final double? rttMs;
+  final double? uncertaintyMs;
+
+  /// How far playback is from its target; positive is late. Null while not
+  /// playing or not yet aligned.
+  final double? playoutErrorMs;
+  final int sampleCount;
   final int generation;
-  final int validSampleCount;
-  final int timeSpanNs;
-  DriftStatus({
+  SyncStatusUpdate({
     required this.state,
-    this.driftMsPerSecond,
-    this.confidence,
+    this.offsetMs,
+    this.rttMs,
+    this.uncertaintyMs,
+    this.playoutErrorMs,
+    required this.sampleCount,
     required this.generation,
-    required this.validSampleCount,
-    required this.timeSpanNs,
   });
 }
 
 @FlutterApi()
-abstract class DriftFlutterApi {
-  void onDriftStatusChanged(DriftStatus status);
-}
-
-@FlutterApi()
-abstract class PipelineFlutterApi {
-  void onPipelineStateChanged(String state, int generation);
-  void onPipelineError(PipelineError error);
-  void onTimeSyncResponse(TimeSyncResponse response);
-  void onSyncStateChanged(String state, int generation);
-}
-
-@HostApi()
-abstract class PipelinePlatform {
-  @async
-  void startPipeline();
-  @async
-  void stopPipeline();
-  int getPipelineGeneration();
-  String getPipelineState();
-  String getSyncState();
-  void updateSyncState(String state, int generation, double offsetMs, double? driftMsPerSecond);
+abstract class SyncFlutterApi {
+  void onSyncStatusChanged(SyncStatusUpdate status);
 }

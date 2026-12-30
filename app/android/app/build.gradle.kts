@@ -22,6 +22,10 @@ android {
         versionName = flutter.versionName
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     buildTypes {
         named("debug") {
             // Ensure no minification/shrinking for debug builds
@@ -49,4 +53,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("androidx.multidex:multidex:2.0.1")
     testImplementation("junit:junit:4.13.2")
+    // The org.json classes in android.jar are stubs outside a device.
+    testImplementation("org.json:json:20240303")
 }

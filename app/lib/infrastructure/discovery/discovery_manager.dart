@@ -146,7 +146,8 @@ class ParticipantDiscoveryService {
     }
 
     _isScanning = true;
-    _scanCompleter = Completer<RoomAnnouncement?>();
+    final completer = Completer<RoomAnnouncement?>();
+    _scanCompleter = completer;
 
     developer.log(
       '[JOIN_TRACE] ParticipantDiscoveryService: Calling platform.startScan()',
@@ -211,26 +212,33 @@ class ParticipantDiscoveryService {
     );
 
     try {
-      final announcement = await _scanCompleter!.future;
+      final announcement = await completer.future;
       developer.log(
         '[JOIN_TRACE] ParticipantDiscoveryService: scanForRoom completed with: ${announcement != null ? "FOUND" : "NULL"}',
         name: 'SoundMesh.ParticipantDiscovery',
       );
       return announcement;
     } finally {
-      await stopScan();
+      // Unless a newer scan has already replaced this one.
+      if (identical(_scanCompleter, completer)) await stopScan();
     }
   }
 
   /// Stops scanning for room announcements.
   Future<void> stopScan() async {
-    if (!_isScanning) return;
-
-    await _scanSubscription?.cancel();
-    _scanSubscription = null;
-    await _platform.stopScan();
+    // A finished scan has already cleared _isScanning but still holds its
+    // subscription, which would otherwise receive the next scan's events.
+    final subscription = _scanSubscription;
+    if (!_isScanning && subscription == null) return;
     _isScanning = false;
+    _scanSubscription = null;
+
+    final completer = _scanCompleter;
     _scanCompleter = null;
+    if (completer != null && !completer.isCompleted) completer.complete(null);
+
+    await _platform.stopScan();
+    await subscription?.cancel();
   }
 
   /// Disposes resources.

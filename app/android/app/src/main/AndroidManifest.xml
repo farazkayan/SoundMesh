@@ -12,6 +12,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Participants keep playing with the screen off or another app in front -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- Required for requesting battery optimization exemption -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <!-- Required for UDP broadcast discovery (6-digit room code) -->
@@ -62,6 +65,10 @@
         <service
             android:name=".capture.AudioCaptureService"
             android:foregroundServiceType="mediaProjection"
+            android:exported="false" />
+        <service
+            android:name=".output.PlaybackService"
+            android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:

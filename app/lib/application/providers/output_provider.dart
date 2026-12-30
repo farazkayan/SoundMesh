@@ -30,7 +30,7 @@ class OutputUiStateData {
     return OutputUiStateData(
       state: state ?? this.state,
       bufferedMs: bufferedMs ?? this.bufferedMs,
-      error: error ?? this.error,
+      error: error,
     );
   }
 }
@@ -117,10 +117,6 @@ class _OutputFlutterApiImpl implements AudioOutputFlutterApi {
   @override
   void onOutputError(String errorCode, String errorMessage) {
     _notifier.handleError(errorCode, errorMessage);
-  }
-
-  void requestScheduleTarget(int framePosition, int captureTimestampNs, int generation) {
-    // Not used in current architecture - Dart drives scheduling via scheduleFrame()
   }
 }
 

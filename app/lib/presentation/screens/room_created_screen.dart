@@ -17,7 +17,7 @@ class RoomCreatedScreen extends ConsumerWidget {
         ? createState.roomName.toUpperCase()
         : 'LIVING ROOM HUB';
 
-    final joinCode = createState.joinCode ?? '256 - 093';
+    final joinCode = createState.joinCode ?? '------';
 
     return Scaffold(
       backgroundColor: TSXColors.background,

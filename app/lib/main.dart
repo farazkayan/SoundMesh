@@ -13,9 +13,13 @@ Future<void> main() async {
   // Defer Purchases SDK initialization until after first frame to avoid blocking startup.
   // RevenueCat is not required for the core SoundMesh experience.
   Future<void>.delayed(Duration.zero, () async {
-    await Purchases.configure(
-      PurchasesConfiguration('test_EZNJoVDMTpwEdwfMiMuMzEICOHt'),
-    );
+    try {
+      await Purchases.configure(
+        PurchasesConfiguration('test_EZNJoVDMTpwEdwfMiMuMzEICOHt'),
+      );
+    } catch (e) {
+      debugPrint('Purchases unavailable: $e');
+    }
   });
 
   runApp(

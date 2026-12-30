@@ -161,6 +161,6 @@ class MediaProjectionHelper(private val activity: Activity) {
 
     companion object {
         const val REQUEST_MEDIA_PROJECTION = 0xCA77
-        const val REQUEST_RECORD_AUDIO = 0xA0D10
+        const val REQUEST_RECORD_AUDIO = 0xA0D1
     }
 }

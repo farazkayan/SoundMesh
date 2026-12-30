@@ -30,16 +30,16 @@ void main() {
       expect(result, SMAppState.error);
     });
 
-    test('maps RoomLifecycleState.closed with hostEndedRoom=false to error', () {
+    test('a room that is simply over maps to idle, not to an error', () {
       final result = mapLifecycleState(
         RoomLifecycleState.closed,
         CreateRoomFlowStatus.idle,
         JoinRoomFlowStatus.idle,
         null,
-        role: RoomRole.host,
+        role: RoomRole.participant,
         hostEndedRoom: false,
       );
-      expect(result, SMAppState.error);
+      expect(result, SMAppState.idle);
     });
 
     test('maps RoomLifecycleState.ready to ready', () {
@@ -62,6 +62,17 @@ void main() {
         null,
         role: RoomRole.host,
         hostEndedRoom: false,
+      );
+      expect(result, SMAppState.roomReady);
+    });
+
+    test('host keeps its room controls while someone is joining', () {
+      final result = mapLifecycleState(
+        RoomLifecycleState.discoverable,
+        CreateRoomFlowStatus.handshaking,
+        JoinRoomFlowStatus.idle,
+        null,
+        role: RoomRole.host,
       );
       expect(result, SMAppState.roomReady);
     });

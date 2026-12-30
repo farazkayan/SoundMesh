@@ -6,7 +6,7 @@ import 'package:soundmesh/application/room/room_lifecycle.dart';
 import 'package:soundmesh/application/protocol/protocol_constants.dart';
 import 'package:soundmesh/application/protocol/protocol_message.dart';
 import 'package:soundmesh/application/providers/sync_provider.dart';
-import 'package:soundmesh/application/providers/timeline_provider.dart';
+import 'package:soundmesh/application/providers/join_room_flow_provider.dart';
 import 'package:soundmesh/application/providers/discovery_provider.dart';
 import 'package:soundmesh/application/providers/create_room_flow_provider.dart';
 import 'package:soundmesh/infrastructure/discovery/discovery_manager.dart';
@@ -67,19 +67,20 @@ class RoomLifecycleNotifier extends StateNotifier<RoomLifecycleStateData> {
   StreamSubscription? _lifecycleSubscription;
   StreamSubscription? _protocolMessageSubscription;
   StreamSubscription? _connectionStateSubscription;
-  StreamSubscription? _connectionErrorSubscription;
 
   RoomLifecycleNotifier(this._networkRepository, this._discoveryManager, this._ref) : super(const RoomLifecycleStateData()) {
-    // Watch sync lifecycle to ensure sync repository is active when network is connected
-    _ref.watch(syncLifecycleProvider);
-    // Watch timeline scheduler to enable Phase 13 scheduling
-    _ref.watch(timelineSchedulerProvider);
-
     _lifecycleSubscription = _networkRepository.roomLifecycleStateStream.listen((lifecycleState) {
       if (kDebugMode) {
         debugPrint('[UILifecycle] RoomLifecycle: roomLifecycleState change -> $lifecycleState');
       }
-      state = state.copyWith(lifecycleState: lifecycleState);
+      state = state.copyWith(
+        lifecycleState: lifecycleState,
+        // A new session must not show the previous one's "room ended" message.
+        hostEndedRoom: lifecycleState == RoomLifecycleState.closed ? null : false,
+      );
+      if (lifecycleState == RoomLifecycleState.closed) {
+        _ref.read(syncStatusProvider.notifier).reset();
+      }
     });
 
     _protocolMessageSubscription = _networkRepository.protocolMessageStream.listen((message) {
@@ -127,18 +128,14 @@ class RoomLifecycleNotifier extends StateNotifier<RoomLifecycleStateData> {
         // Connection ready: both role and participantJoined are now stable
         _syncRoleAndParticipantState();
       } else if (connState == NetworkConnectionState.disconnected) {
-        // Disconnected: reset participantJoined and room/session IDs (role will be reset on next connect/host)
-        state = state.copyWith(
-          participantJoined: false,
-          roomId: null,
-          sessionId: null,
-          members: [], // Clear membership on full disconnect
+        // Role is kept until the next connect/host.
+        state = RoomLifecycleStateData(
+          lifecycleState: state.lifecycleState,
+          role: state.role,
+          closedReason: state.closedReason,
+          hostEndedRoom: state.hostEndedRoom,
         );
       }
-    });
-
-    _connectionErrorSubscription = _networkRepository.connectionErrorStream.listen((error) {
-      state = state.copyWith(errorMessage: 'Connection error: ${error.errorCode} - ${error.errorMessage}');
     });
 
     // Initial sync after subscriptions are established
@@ -248,14 +245,19 @@ class RoomLifecycleNotifier extends StateNotifier<RoomLifecycleStateData> {
       closedReason: _networkRepository.roomClosedReason ?? 'You left the room',
       hostEndedRoom: false,
     );
+    // Leaving on purpose is not an error to show on the next visit.
+    _ref.read(joinRoomFlowProvider.notifier).reset();
+    _ref.read(createRoomFlowProvider.notifier).reset();
   }
+
+  /// Get out of the room whatever state it is in.
+  Future<void> exitRoom() => _networkRepository.isHost ? closeRoom() : leaveRoom();
 
   @override
   void dispose() {
     _lifecycleSubscription?.cancel();
     _protocolMessageSubscription?.cancel();
     _connectionStateSubscription?.cancel();
-    _connectionErrorSubscription?.cancel();
     super.dispose();
   }
 }

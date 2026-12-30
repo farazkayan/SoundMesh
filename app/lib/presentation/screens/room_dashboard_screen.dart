@@ -197,12 +197,11 @@ class _RoomDashboardScreenState
 
     final status = isHost
         ? (isCapturing
-            ? 'Broadcasting spatial stream'
-            : 'Waiting for listeners...')
-        : _participantStatus(
-            appState,
-            lifecycleState,
-          );
+            ? 'Sharing audio'
+            : lifecycleState.participantJoined
+                ? 'Ready to share audio'
+                : 'Waiting for listeners…')
+        : _participantStatus(lifecycleState);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -439,6 +438,10 @@ class _RoomDashboardScreenState
           AudioShareToggle.tsx(
             isHost: true,
           ),
+          if (captureState.state == CaptureUiState.capturing) ...[
+            const SizedBox(height: 12),
+            const SyncStatusChip(isHost: true),
+          ],
           const SizedBox(height: 12),
           _buildEndRoomButton(
             context,
@@ -450,6 +453,8 @@ class _RoomDashboardScreenState
             appState,
             lifecycleState,
           ),
+          const SizedBox(height: 12),
+          const SyncStatusChip(isHost: false),
           const SizedBox(height: 12),
           _buildParticipantLeaveButton(
             context,
@@ -556,7 +561,7 @@ class _RoomDashboardScreenState
           ),
           const SizedBox(height: 12),
           Text(
-            'Connected to Host',
+            appState.isReconnecting ? 'Reconnecting…' : 'Connected to Host',
             style: TSXTypography.headlineMedium.copyWith(
               color: TSXColors.primaryText,
             ),
@@ -656,9 +661,15 @@ class _RoomDashboardScreenState
             SMButton(
               text: 'Leave Room',
               variant: SMButtonVariant.tsxPrimary,
-              onPressed: () => ref
-                  .read(roomLifecycleProvider.notifier)
-                  .leaveRoom(),
+              onPressed: () async {
+                await ref.read(roomLifecycleProvider.notifier).exitRoom();
+                if (!mounted) return;
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRouter.home,
+                  (route) => false,
+                );
+              },
             ),
           ],
         ),
@@ -780,10 +791,7 @@ class _RoomDashboardScreenState
     );
   }
 
-  String _participantStatus(
-    ApplicationState appState,
-    RoomLifecycleStateData lifecycleState,
-  ) {
+  String _participantStatus(RoomLifecycleStateData lifecycleState) {
     switch (lifecycleState.lifecycleState) {
       case RoomLifecycleState.created:
         return 'Initializing…';
@@ -795,15 +803,7 @@ class _RoomDashboardScreenState
         return 'Joining room…';
 
       case RoomLifecycleState.ready:
-        if (appState.state == SMAppState.playing) {
-          return 'Audio sync active';
-        }
-
-        if (appState.state == SMAppState.paused) {
-          return 'Audio sync paused';
-        }
-
-        return 'Devices synchronized';
+        return 'Connected';
 
       case RoomLifecycleState.closed:
         return 'Room closed';

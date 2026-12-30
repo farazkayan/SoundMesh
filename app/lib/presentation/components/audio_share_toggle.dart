@@ -76,7 +76,7 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
         } else if (next.state == CaptureUiState.permissionDenied ||
             next.state == CaptureUiState.failed) {
           _awaitingPermissionStart = false;
-          _showPermissionDeniedGuidance();
+          _showStartFailed(next.state);
         }
       },
     );
@@ -157,7 +157,7 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
                 children: [
                   Expanded(
                     child: Text(
-                      'SPATIAL AUDIO STREAM',
+                      'ROOM AUDIO',
                       style: TSXTypography.metadata.copyWith(
                         color: TSXColors.secondaryText,
                         fontWeight: FontWeight.w700,
@@ -182,7 +182,7 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
                         ),
                       ),
                       child: Text(
-                        'LIVE • 96kHz',
+                        'LIVE',
                         style: TSXTypography.metadata.copyWith(
                           color: TSXColors.accent,
                           fontSize: 10,
@@ -211,11 +211,8 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
     final isCapturing = state == CaptureUiState.capturing;
     final isRequesting =
         state == CaptureUiState.requestingPermission;
-    final isPermissionDenied =
-        state == CaptureUiState.permissionDenied;
-
-    final isEnabled =
-        !isRequesting && !isPermissionDenied;
+    // Declining once must not lock the button; tapping asks again.
+    final isEnabled = !isRequesting;
 
     return SizedBox(
       height: 56,
@@ -320,7 +317,7 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
 
           Expanded(
             child: Text(
-              'Broadcasting spatial stream @ 96kHz',
+              'Sharing audio with the room',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TSXTypography.labelMedium.copyWith(
@@ -440,11 +437,8 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
         state == CaptureUiState.capturing;
     final isRequesting =
         state == CaptureUiState.requestingPermission;
-    final isPermissionDenied =
-        state == CaptureUiState.permissionDenied;
-
-    final isEnabled =
-        !isRequesting && !isPermissionDenied;
+    // Declining once must not lock the button; tapping asks again.
+    final isEnabled = !isRequesting;
 
     return SMButton(
       text: isCapturing
@@ -471,11 +465,6 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
       await ref
           .read(captureStateProvider.notifier)
           .stopStreamingAndCapture();
-      return;
-    }
-
-    if (state == CaptureUiState.permissionDenied) {
-      _showPermissionDeniedGuidance();
       return;
     }
 
@@ -803,11 +792,13 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
     }
   }
 
-  void _showPermissionDeniedGuidance() {
+  void _showStartFailed(CaptureUiState state) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Audio capture permission was denied. Please enable it in system settings to use Audio Share.',
+          state == CaptureUiState.permissionDenied
+              ? 'Audio sharing needs your permission. Allow it when Android asks.'
+              : 'Audio sharing could not start. Please try again.',
           style: TextStyle(
             color: widget.tsx
                 ? TSXColors.accentOn
@@ -819,11 +810,13 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
             : SMColors.error,
         duration: const Duration(seconds: 4),
         action: SnackBarAction(
-          label: 'Settings',
+          label: 'Try again',
           textColor: widget.tsx
               ? TSXColors.accentOn
               : SMColors.onAccent,
-          onPressed: () {},
+          onPressed: () {
+            if (mounted) _proceedToStart();
+          },
         ),
       ),
     );
@@ -949,7 +942,7 @@ class _AudioShareToggleState extends ConsumerState<AudioShareToggle>
         return 'Permission granted. Ready to start sharing';
 
       case CaptureUiState.permissionDenied:
-        return 'Permission was denied. Enable in system settings';
+        return 'Permission was declined. Tap to try again';
 
       case CaptureUiState.failed:
         return 'An error occurred. Tap to retry';
