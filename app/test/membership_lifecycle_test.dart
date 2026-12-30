@@ -497,7 +497,8 @@ test('Rejoin does not create duplicate membership entry', () async {
       
       // Pre-populate NetworkRepository with membership (simulating join already happened)
       final hostId = '550e8400-e29b-41d4-a716-446655440000';
-      final participantId = '550e8400-e29b-41d4-a716-446655440001';
+      // The acceptance must be addressed to this device.
+      final participantId = testNetworkRepo.participantId;
       final sessionId = '550e8400-e29b-41d4-a716-446655440002';
       
       // Manually set up NetworkRepository state as if join completed

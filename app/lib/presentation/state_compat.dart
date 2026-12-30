@@ -1,6 +1,5 @@
 // COMPATIBILITY LAYER: Provides legacy state_model.dart interface
 // backed by this project's Riverpod providers.
-// This file should NOT be modified - it's a pure adapter.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +8,10 @@ import 'dart:developer' as developer;
 import '../application/providers/room_lifecycle_provider.dart';
 import '../application/providers/create_room_flow_provider.dart';
 import '../application/providers/join_room_flow_provider.dart';
+import '../application/providers/sync_provider.dart';
 import '../application/repositories/network_repository.dart';
 import '../application/room/room_lifecycle.dart';
+import '../application/synchronization/sync_state.dart';
 
 /// Conceptual lifecycle states for the SoundMesh application UI.
 /// Mirrors legacy SMAppState exactly.
@@ -81,8 +82,11 @@ class ApplicationState {
     this.roomId,
     this.joinCode,
     this.sync,
+    this.isReconnecting = false,
   });
 
+  /// The host connection dropped and is being re-established.
+  final bool isReconnecting;
   final SMAppState state;
   final String? message;
   final bool? isHost;
@@ -105,6 +109,7 @@ class ApplicationState {
       roomId: roomId ?? this.roomId,
       joinCode: joinCode ?? this.joinCode,
       sync: sync ?? this.sync,
+      isReconnecting: isReconnecting,
     );
   }
 
@@ -124,7 +129,8 @@ SMAppState mapLifecycleState(RoomLifecycleState lifecycleState, CreateRoomFlowSt
   if (createStatus == CreateRoomFlowStatus.creating) return SMAppState.creatingRoom;
   if (createStatus == CreateRoomFlowStatus.hosting) return SMAppState.creatingRoom;
   if (createStatus == CreateRoomFlowStatus.listening) return SMAppState.roomReady;
-  if (createStatus == CreateRoomFlowStatus.handshaking) return SMAppState.preparing;
+  // Someone is joining; the host keeps its room controls meanwhile.
+  if (createStatus == CreateRoomFlowStatus.handshaking) return SMAppState.roomReady;
   if (createStatus == CreateRoomFlowStatus.ready) return SMAppState.ready;
 
   if (joinStatus == JoinRoomFlowStatus.connecting) return SMAppState.joiningRoom;
@@ -153,13 +159,12 @@ SMAppState mapLifecycleState(RoomLifecycleState lifecycleState, CreateRoomFlowSt
       result = SMAppState.ready;
       break;
     case RoomLifecycleState.closed:
-      // Intentional host shutdown: host sees idle (clean state for new room),
-      // participant sees error (handled by _HostEndedRoomModal in UI).
-      if (hostEndedRoom && role == RoomRole.host) {
-        result = SMAppState.idle;
-      } else {
-        result = SMAppState.error;
-      }
+      // Failures are reported by the create/join flows above. With both idle,
+      // the room is simply over, unless the host ended it under a participant
+      // (shown by _HostEndedRoomModal).
+      result = hostEndedRoom && role == RoomRole.participant
+          ? SMAppState.error
+          : SMAppState.idle;
       break;
   }
 
@@ -178,20 +183,12 @@ SMAppState mapLifecycleState(RoomLifecycleState lifecycleState, CreateRoomFlowSt
   return result;
 }
 
-/// Maps backend connection state to sync status.
-SMSyncStatus _mapSyncStatus(RoomLifecycleState lifecycleState, NetworkConnectionState connectionState) {
-  if (lifecycleState == RoomLifecycleState.ready) {
-    return SMSyncStatus.synchronized;
-  }
-  if (connectionState == NetworkConnectionState.handshaking) {
-    return SMSyncStatus.calibrating;
-  }
-  if (connectionState == NetworkConnectionState.connecting ||
-      connectionState == NetworkConnectionState.listening) {
-    return SMSyncStatus.preparing;
-  }
-  return SMSyncStatus.unknown;
-}
+SMSyncStatus _mapSyncStatus(SyncState state) => switch (state) {
+      SyncState.synchronized => SMSyncStatus.synchronized,
+      SyncState.synchronizing => SMSyncStatus.calibrating,
+      SyncState.degraded => SMSyncStatus.degraded,
+      SyncState.unsynchronized => SMSyncStatus.unknown,
+    };
 
 /// Provider that exposes legacy ApplicationState interface
 /// backed by this project's Riverpod providers.
@@ -223,22 +220,20 @@ final applicationStateProvider = Provider<ApplicationState>((ref) {
   );
 
   final isHost = lifecycleState.role == RoomRole.host;
-  final syncStatus = _mapSyncStatus(lifecycleState.lifecycleState, NetworkConnectionState.ready);
+  final sync = ref.watch(syncStatusProvider.select((s) => s.state));
 
   // For participants, get joinCode from joinRoomFlowProvider; for hosts, from createRoomFlowProvider
   final joinCode = isHost ? createState.joinCode : joinState.joinCode;
 
   return ApplicationState(
     state: mappedState,
-    message: lifecycleState.errorMessage ?? createState.errorMessage ?? joinState.errorMessage,
+    message: createState.errorMessage ?? joinState.errorMessage ?? lifecycleState.errorMessage,
     isHost: isHost,
     roomId: lifecycleState.roomId,
     joinCode: joinCode,
+    isReconnecting: joinState.connectionState == NetworkConnectionState.reconnecting,
     sync: SyncInfo(
-      syncState: syncStatus,
-      offsetMs: null,
-      driftMsPerSecond: null,
-      confidence: null,
+      syncState: _mapSyncStatus(sync),
     ),
   );
 });

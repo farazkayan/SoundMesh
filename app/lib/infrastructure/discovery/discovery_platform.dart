@@ -136,10 +136,15 @@ class MethodChannelDiscoveryPlatform extends DiscoveryPlatform {
       await stopScan();
     }
     _isScanning = true;
-    await _methodChannel.invokeMethod('startScan', {
-      'code': code,
-      'timeoutSeconds': timeoutSeconds,
-    });
+    try {
+      await _methodChannel.invokeMethod('startScan', {
+        'code': code,
+        'timeoutSeconds': timeoutSeconds,
+      });
+    } catch (_) {
+      _isScanning = false;
+      rethrow;
+    }
     yield* _scanController.stream;
   }
 

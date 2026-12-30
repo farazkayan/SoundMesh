@@ -42,11 +42,14 @@ class JoinRoomFlowState {
     this.joinCode,
   });
 
+  /// [errorMessage] is kept when omitted; pass null to clear it.
+  static const _keep = Object();
+
   JoinRoomFlowState copyWith({
     JoinRoomFlowStatus? status,
     String? hostIpAddress,
     int? hostPort,
-    String? errorMessage,
+    Object? errorMessage = _keep,
     NetworkConnectionState? connectionState,
     RoomLifecycleState? roomLifecycleState,
     String? sessionId,
@@ -58,7 +61,7 @@ class JoinRoomFlowState {
       status: status ?? this.status,
       hostIpAddress: hostIpAddress ?? this.hostIpAddress,
       hostPort: hostPort ?? this.hostPort,
-      errorMessage: errorMessage,
+      errorMessage: identical(errorMessage, _keep) ? this.errorMessage : errorMessage as String?,
       connectionState: connectionState ?? this.connectionState,
       roomLifecycleState: roomLifecycleState ?? this.roomLifecycleState,
       sessionId: sessionId ?? this.sessionId,
@@ -124,6 +127,9 @@ class JoinRoomFlowNotifier extends StateNotifier<JoinRoomFlowState> {
       case 'UNKNOWN_HOST':
         userMessage = 'Could not resolve host address. Check the IP address.';
         break;
+      case 'NETWORK_UNREACHABLE':
+        userMessage = 'The host is not reachable. Check that both phones are on the same Wi-Fi or hotspot.';
+        break;
       case 'SOCKET_ERROR':
         userMessage = 'Network error: ${error.errorMessage}';
         break;
@@ -159,7 +165,12 @@ class JoinRoomFlowNotifier extends StateNotifier<JoinRoomFlowState> {
         break;
       case NetworkConnectionState.failed:
         // Only set generic "Handshake failed" if we don't already have a specific connection error
-        if (state.status == JoinRoomFlowStatus.connecting ||
+        if (state.status == JoinRoomFlowStatus.ready) {
+          state = state.copyWith(
+            status: JoinRoomFlowStatus.failed,
+            errorMessage: _networkRepository.roomClosedReason ?? 'Lost connection to the host',
+          );
+        } else if (state.status == JoinRoomFlowStatus.connecting ||
             state.status == JoinRoomFlowStatus.handshaking) {
           if (state.errorMessage == null || state.errorMessage == 'Failed to initiate connection') {
             state = state.copyWith(
@@ -186,9 +197,8 @@ class JoinRoomFlowNotifier extends StateNotifier<JoinRoomFlowState> {
   void _handleRoomLifecycleStateChange(RoomLifecycleState lifecycleState) {
     switch (lifecycleState) {
       case RoomLifecycleState.created:
-        if (state.status == JoinRoomFlowStatus.idle) {
-          state = state.copyWith(status: JoinRoomFlowStatus.connecting);
-        }
+        // Also emitted when this device starts hosting; joinRoom() sets
+        // `connecting` itself.
         break;
       case RoomLifecycleState.joining:
         if (state.status == JoinRoomFlowStatus.connecting ||
@@ -324,7 +334,7 @@ class JoinRoomFlowNotifier extends StateNotifier<JoinRoomFlowState> {
       '[JOIN_TRACE] JoinRoomFlowNotifier: Setting status to connecting',
       name: 'SoundMesh.JoinRoomFlow',
     );
-    state = state.copyWith(status: JoinRoomFlowStatus.connecting);
+    state = state.copyWith(status: JoinRoomFlowStatus.connecting, errorMessage: null);
 
     developer.log(
       '[JOIN_TRACE] JoinRoomFlowNotifier: Calling _networkRepository.connectToHost',

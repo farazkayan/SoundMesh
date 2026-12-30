@@ -37,25 +37,30 @@ class CaptureUiStateData {
     this.streamError,
   });
 
+  /// Leaves a field unchanged when it is omitted; pass null to clear it.
+  static const _keep = Object();
+
   CaptureUiStateData copyWith({
     CaptureUiState? state,
-    CaptureMetadata? metadata,
-    CaptureError? error,
+    Object? metadata = _keep,
+    Object? error = _keep,
     FrameArrivalStats? frameStats,
     bool? isIgnoringBatteryOptimizations,
-    StreamingMetadata? streamingMetadata,
+    Object? streamingMetadata = _keep,
     String? streamState,
-    CaptureError? streamError,
+    Object? streamError = _keep,
   }) {
     return CaptureUiStateData(
       state: state ?? this.state,
-      metadata: metadata ?? this.metadata,
-      error: error ?? this.error,
+      metadata: identical(metadata, _keep) ? this.metadata : metadata as CaptureMetadata?,
+      error: identical(error, _keep) ? this.error : error as CaptureError?,
       frameStats: frameStats ?? this.frameStats,
       isIgnoringBatteryOptimizations: isIgnoringBatteryOptimizations ?? this.isIgnoringBatteryOptimizations,
-      streamingMetadata: streamingMetadata ?? this.streamingMetadata,
+      streamingMetadata: identical(streamingMetadata, _keep)
+          ? this.streamingMetadata
+          : streamingMetadata as StreamingMetadata?,
       streamState: streamState ?? this.streamState,
-      streamError: streamError ?? this.streamError,
+      streamError: identical(streamError, _keep) ? this.streamError : streamError as CaptureError?,
     );
   }
 }
@@ -123,7 +128,7 @@ class CaptureStateNotifier extends StateNotifier<CaptureUiStateData> with Widget
       debugPrint('[BatteryOptimization] Repository call returned, waiting to re-check');
       // After the user responds to the system dialog, re-check status
       await Future.delayed(const Duration(milliseconds: 500));
-      debugPrint('[BatteryOptimization] Re-checking battery optimization status');
+      _batteryOptimizationChecked = false;
       await _checkBatteryOptimization();
     } catch (e) {
       debugPrint('[BatteryOptimization] Failed to request battery optimization exemption: $e');
@@ -145,7 +150,8 @@ class CaptureStateNotifier extends StateNotifier<CaptureUiStateData> with Widget
     state = state.copyWith(
       state: uiState,
       metadata: metadata,
-      error: null,
+      // The error arrives just before the failed state it explains.
+      error: uiState == CaptureUiState.failed ? state.error : null,
     );
   }
 
@@ -318,7 +324,6 @@ class _CaptureFlutterApiImpl implements AudioCaptureFlutterApi {
 
   @override
   void onCaptureFramesReceived(FrameArrivalStats stats) {
-    debugPrint('[Capture] Frame stats: ${stats.totalFrames} frames, ${stats.framesPerSecond} fps');
     _notifier.handleFrameStats(stats);
   }
 

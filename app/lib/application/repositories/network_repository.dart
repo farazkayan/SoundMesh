@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,6 +81,7 @@ class NetworkRepository {
   bool _isHost = false;
   bool _handshakeInitiated = false;
   Timer? _handshakeTimer;
+  late final Duration _handshakeLimit;
 
   RoomRole _roomRole = RoomRole.host;
   String? _participantDisplayName;
@@ -101,6 +101,7 @@ class NetworkRepository {
   }
 
   void _init({required Duration handshakeTimeout}) {
+    _handshakeLimit = handshakeTimeout;
     _flutterApi = _NetworkFlutterApi(
       onMessageCallback: (message) {
         _handleRawMessage(message);
@@ -128,9 +129,9 @@ class NetworkRepository {
           if (_currentState == NetworkConnectionState.connected) {
             _onTcpConnected();
           } else if (_currentState == NetworkConnectionState.reconnecting) {
-            if (kDebugMode) {
-              debugPrint('[DartLifecycle] Entered reconnecting state');
-            }
+            // The host sees a new connection, so introduce ourselves again.
+            _handshakeInitiated = false;
+            _cancelHandshakeTimer();
           }
         }
       },
@@ -157,7 +158,9 @@ class NetworkRepository {
             if (kDebugMode) {
               debugPrint('[Connection] Reconnection failed after max attempts');
             }
+            _roomClosedReason = 'Lost connection to the host';
             _transitionTo(NetworkConnectionState.failed, reason: 'Reconnection failed: $errorMessage');
+            _transitionToRoomLifecycleState(RoomLifecycleState.closed);
             break;
           case 'PROTOCOL_VERSION_MISMATCH':
           case 'HANDSHAKE_FAILED':
@@ -193,7 +196,7 @@ class NetworkRepository {
   RoomLifecycleState get roomLifecycleState => _roomLifecycleState;
   
   /// Whether any participant has joined the room (host side) or this participant has joined (participant side)
-  bool get participantJoined => _isHost ? _joinedParticipantIds.isNotEmpty : _joinedParticipantIds.isNotEmpty;
+  bool get participantJoined => _joinedParticipantIds.isNotEmpty;
   
   /// The set of participant IDs that have successfully joined the room (host side)
   Set<String> get joinedParticipantIds => Set.unmodifiable(_joinedParticipantIds);
@@ -247,6 +250,7 @@ class NetworkRepository {
       'startHosting called, port=$port, roomId=$roomId',
       name: 'SoundMesh.NetworkRepository',
     );
+    _resetHandshakeState();
     _isHost = true;
     _hostRoomId = roomId;
     _roomRole = RoomRole.host;
@@ -269,9 +273,9 @@ class NetworkRepository {
       '[JOIN_TRACE] NetworkRepository: connectToHost ENTERED ip=$ipAddress port=$port',
       name: 'SoundMesh.NetworkRepository',
     );
+    _resetHandshakeState();
     _isHost = false;
     _roomRole = RoomRole.participant;
-    _handshakeInitiated = false;
     _roomClosedReason = null;
     _transitionToRoomLifecycleState(RoomLifecycleState.created);
     developer.log(
@@ -295,37 +299,37 @@ class NetworkRepository {
   }
 
   Future<bool> sendChatMessage(String text) async {
-    debugPrint('[HandshakeTrace] Dart: sendChatMessage called, text length=${text.length}');
-    debugPrint('[HandshakeTrace] Dart: creating ProtocolMessage.chat envelope');
     final chatMessage = ProtocolMessage.chat(
       senderId: _participantId,
       text: text,
       sessionId: _sessionId,
       generation: _generation,
     );
-    debugPrint('[HandshakeTrace] Dart: about to invoke platform sendChatMessage');
     final result = await _platform.sendChatMessage(chatMessage.toJsonString());
-    debugPrint('[HandshakeTrace] Dart: platform sendChatMessage returned result=$result');
     return result;
   }
 
-  Future<bool> sendProtocolMessage(ProtocolMessage message) async {
-    debugPrint('[HandshakeTrace] Dart: sendProtocolMessage called, messageType=${message.messageType}, message=${message.toJsonString().substring(0, min(100, message.toJsonString().length))}...');
-    debugPrint('[HandshakeTrace] Dart: about to invoke platform sendProtocolMessage (raw protocol)');
-    final result = await _platform.sendProtocolMessage(message.toJsonString());
-    debugPrint('[HandshakeTrace] Dart: platform sendProtocolMessage returned result=$result');
-    return result;
+  Future<bool> sendProtocolMessage(ProtocolMessage message) {
+    return _platform.sendProtocolMessage(message.toJsonString());
+  }
+
+  /// Host only: send to one participant instead of the whole room. Native
+  /// delivery honours `targetParticipantId`.
+  void _sendTo(String participantId, ProtocolMessage message) {
+    sendProtocolMessage(message.copyWith(
+      payload: {...?message.payload, 'targetParticipantId': participantId},
+    ));
   }
 
   Future<void> disconnect() async {
     debugPrint('[DartLifecycle] disconnect() called');
     _transitionTo(NetworkConnectionState.disconnected);
+    _resetHandshakeState();
     try {
       await _platform.disconnect();
     } catch (e) {
       debugPrint('[DartLifecycle] disconnect threw exception: $e');
     }
-    _resetHandshakeState();
   }
 
   Future<void> setHeartbeatConfig({int intervalMs = 5000, int timeoutMs = 15000}) async {
@@ -376,8 +380,9 @@ class NetworkRepository {
     _roomClosedReason = 'Room ended';
     _transitionToRoomLifecycleState(RoomLifecycleState.closed);
     _transitionTo(NetworkConnectionState.disconnected);
-    await _platform.disconnect();
+    // Before awaiting, so it cannot wipe a session started in the meantime.
     _resetHandshakeState();
+    await _platform.disconnect();
   }
 
   Future<void> leaveRoom() async {
@@ -393,8 +398,9 @@ class NetworkRepository {
     _roomClosedReason = 'You left the room';
     _transitionToRoomLifecycleState(RoomLifecycleState.closed);
     _transitionTo(NetworkConnectionState.disconnected);
-    await _platform.disconnect();
+    // Before awaiting, so it cannot wipe a session started in the meantime.
     _resetHandshakeState();
+    await _platform.disconnect();
   }
 
   void setParticipantDisplayName(String? displayName) {
@@ -418,6 +424,7 @@ class NetworkRepository {
     _handshakeInitiated = false;
     _joinedParticipantIds.clear();
     _participantDisplayNames.clear();
+    _participantRoles.clear();
     // _roomClosedReason is intentionally kept: consumers (UI state providers)
     // read it after the closed transition, and _resetHandshakeState runs before
     // those reads complete. It is cleared when a new session begins instead.
@@ -440,6 +447,7 @@ class NetworkRepository {
         'Host: TCP listener ready, emitting discoverable',
         name: 'SoundMesh.NetworkRepository',
       );
+      if (_roomLifecycleState == RoomLifecycleState.ready) return;
       _transitionTo(NetworkConnectionState.listening);
       _transitionToRoomLifecycleState(RoomLifecycleState.discoverable);
       // Do NOT start handshake timer here - wait for participant to connect (HELLO received)
@@ -470,7 +478,6 @@ class NetworkRepository {
       generation: _generation,
     );
     debugPrint('[Handshake] Participant: Sending HELLO: ${hello.toJsonString()}');
-    debugPrint('[HandshakeTrace] Dart: calling sendProtocolMessage');
     sendProtocolMessage(hello);
     debugPrint('[Handshake] Participant: HELLO sendProtocolMessage completed');
   }
@@ -482,12 +489,10 @@ class NetworkRepository {
   void _handleRawMessage(String rawMessage) {
     // Only emit parsed CHAT messages to the user-visible message stream
     // Protocol messages (HELLO, WELCOME, etc.) are handled silently
-    debugPrint('[Handshake] Received raw message: $rawMessage');
-
     try {
       final protocolMessage = ProtocolMessage.fromJsonString(rawMessage);
       final messageType = ProtocolMessageTypeX.fromWireValue(protocolMessage.messageType);
-      debugPrint('[Handshake] Parsed message type: $messageType');
+      if (kDebugMode) debugPrint('[Handshake] Received $messageType');
       _handleProtocolMessage(protocolMessage);
     } on ProtocolMessageDecodeError catch (e) {
       _handleDecodeError(e, rawMessage);
@@ -565,10 +570,8 @@ class NetworkRepository {
         _handleAudioStreamError(message);
         break;
       case ProtocolMessageType.timeSyncRequest:
-        _handleTimeSyncRequest(message);
-        break;
       case ProtocolMessageType.timeSyncResponse:
-        _handleTimeSyncResponse(message);
+        // Answered natively, where timing is accurate.
         break;
       case ProtocolMessageType.roomState:
         _handleRoomState(message);
@@ -657,31 +660,6 @@ class NetworkRepository {
     }
   }
 
-  void _handleTimeSyncRequest(ProtocolMessage message) {
-    // Host side: record t2/t3 and send response
-    // This will be handled by the platform layer (MainActivity.kt)
-    // Dart just forwards the message
-    _protocolMessageController.add(message);
-  }
-
-  void _handleTimeSyncResponse(ProtocolMessage message) {
-    // Host side: route response to the correct participant's sync state
-    // The senderId in the response is the participantId
-    final participantId = message.senderId;
-    final t1 = message.payload?['t1'] as int?;
-    final t2 = message.payload?['t2'] as int?;
-    final t3 = message.payload?['t3'] as int?;
-    final generation = message.generation;
-
-    if (t1 == null || t2 == null || t3 == null) {
-      debugPrint('[Sync] TIME_SYNC_RESPONSE missing required fields, ignoring');
-      return;
-    }
-
-    debugPrint('[Sync] Host: Routing TIME_SYNC_RESPONSE from $participantId (gen=$generation)');
-    _protocolMessageController.add(message);
-  }
-
   void _handleHello(ProtocolMessage message) {
     if (!_isHost) {
       // Participants don't handle HELLO
@@ -712,9 +690,9 @@ class NetworkRepository {
         generation: _generation,
       );
       debugPrint('[Handshake] Host: Sending VERSION_REJECTED: ${reject.toJsonString()}');
-      sendProtocolMessage(reject);
-      _cancelHandshakeTimer();
-      _transitionTo(NetworkConnectionState.failed, reason: 'Version mismatch: host=$currentProtocolVersion participant=$participantVersion');
+      // One outdated phone must not end the room for everyone else.
+      _sendTo(participantId, reject);
+      _returnHostToListening();
       return;
     }
 
@@ -734,7 +712,7 @@ class NetworkRepository {
       generation: _generation,
     );
     debugPrint('[Handshake] Host: Sending WELCOME to $participantId: ${welcome.toJsonString()}');
-    sendProtocolMessage(welcome);
+    _sendTo(participantId, welcome);
     // Don't cancel handshake timer or transition to ready yet - wait for JOIN_REQUEST
   }
 
@@ -743,6 +721,9 @@ class NetworkRepository {
       // Host doesn't handle WELCOME
       return;
     }
+
+    // Already in the room; this greeting is for someone else.
+    if (_currentState == NetworkConnectionState.ready) return;
 
     if (message.protocolVersion != currentProtocolVersion) {
       // Should not happen since host checks version, but handle anyway
@@ -840,8 +821,12 @@ class NetworkRepository {
         generation: _generation,
         members: members,
       );
-      debugPrint('[RoomLifecycle] Host: Sending JOIN_ACCEPTED (duplicate): ${accept.toJsonString()}');
-      sendProtocolMessage(accept);
+      _sendTo(participantId, accept);
+      // A participant that reconnected is ready again.
+      if (_currentState == NetworkConnectionState.handshaking) {
+        _cancelHandshakeTimer();
+        _transitionTo(NetworkConnectionState.ready, reason: 'Participant $participantId rejoined');
+      }
       
       // Also broadcast ROOM_STATE to all participants with updated membership
       _broadcastRoomState();
@@ -865,8 +850,7 @@ class NetworkRepository {
       generation: _generation,
       members: members,
     );
-    debugPrint('[RoomLifecycle] Host: Sending JOIN_ACCEPTED to $participantId: ${accept.toJsonString()}');
-    sendProtocolMessage(accept);
+    _sendTo(participantId, accept);
 
     // Broadcast ROOM_STATE to all participants with updated membership
     // Also emit locally so host's UI updates
@@ -912,6 +896,8 @@ class NetworkRepository {
     if (_isHost) {
       return;
     }
+    final acceptedId = message.payload?['participantId'] as String?;
+    if (acceptedId != null && acceptedId != _participantId) return;
 
     _cancelHandshakeTimer();
     _transitionTo(NetworkConnectionState.ready, reason: 'Join accepted');
@@ -970,6 +956,7 @@ class NetworkRepository {
       _transitionTo(NetworkConnectionState.disconnected);
     } else {
       // Participant receives ROOM_CLOSED from host
+      _cancelHandshakeTimer();
       _transitionToRoomLifecycleState(RoomLifecycleState.closed);
       _transitionTo(NetworkConnectionState.disconnected);
     }
@@ -1052,12 +1039,15 @@ class NetworkRepository {
   }
 
   void _startHandshakeTimer() {
-    debugPrint('[HandshakeTimer] Starting handshake timer (${_handshakeTimeout.inSeconds}s), currentState=$_currentState');
-    _handshakeTimer = Timer(_handshakeTimeout, () {
-      debugPrint('[HandshakeTimer] Timer fired! currentState=$_currentState, _isHost=$_isHost');
+    _handshakeTimer?.cancel();
+    _handshakeTimer = Timer(_handshakeLimit, () {
       if (_currentState == NetworkConnectionState.handshaking) {
-        debugPrint('[Handshake] Handshake timeout fired after ${_handshakeTimeout.inSeconds}s, transitioning to failed');
-        _transitionTo(NetworkConnectionState.failed, reason: 'Handshake timeout after ${_handshakeTimeout.inSeconds}s');
+        if (_isHost) {
+          // Someone connected but never finished joining; keep the room open.
+          _returnHostToListening();
+          return;
+        }
+        _transitionTo(NetworkConnectionState.failed, reason: 'Handshake timed out');
         _protocolMessageController.add(
           ProtocolMessage.error(
             senderId: _participantId,
@@ -1071,6 +1061,15 @@ class NetworkRepository {
         debugPrint('[HandshakeTimer] Timer fired but not in handshaking state (state=$_currentState), ignoring');
       }
     });
+  }
+
+  void _returnHostToListening() {
+    _cancelHandshakeTimer();
+    if (_currentState == NetworkConnectionState.handshaking) {
+      _transitionTo(
+        _joinedParticipantIds.isEmpty ? NetworkConnectionState.listening : NetworkConnectionState.ready,
+      );
+    }
   }
 
   void _resetHostParticipantState({bool resetIds = true}) {

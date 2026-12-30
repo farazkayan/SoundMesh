@@ -60,7 +60,10 @@ internal class FrameDecoder(
                     payloadBytesRead = 0
                 }
             } else {
-                payload[payloadBytesRead++] = data[index++]
+                val count = minOf(payload.size - payloadBytesRead, end - index)
+                System.arraycopy(data, index, payload, payloadBytesRead, count)
+                payloadBytesRead += count
+                index += count
                 if (payloadBytesRead == payload.size) {
                     messages += String(payload, StandardCharsets.UTF_8)
                     resetForNewFrame()

@@ -47,12 +47,15 @@ class CreateRoomFlowState {
     this.joinCode,
   });
 
+  /// [errorMessage] is kept when omitted; pass null to clear it.
+  static const _keep = Object();
+
   CreateRoomFlowState copyWith({
     CreateRoomFlowStatus? status,
     String? roomName,
     String? localIpAddress,
     int? port,
-    String? errorMessage,
+    Object? errorMessage = _keep,
     NetworkConnectionState? connectionState,
     RoomLifecycleState? roomLifecycleState,
     String? sessionId,
@@ -64,7 +67,7 @@ class CreateRoomFlowState {
       roomName: roomName ?? this.roomName,
       localIpAddress: localIpAddress ?? this.localIpAddress,
       port: port ?? this.port,
-      errorMessage: errorMessage,
+      errorMessage: identical(errorMessage, _keep) ? this.errorMessage : errorMessage as String?,
       connectionState: connectionState ?? this.connectionState,
       roomLifecycleState: roomLifecycleState ?? this.roomLifecycleState,
       sessionId: sessionId ?? this.sessionId,
@@ -113,6 +116,9 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
   void _handleConnectionError(ConnectionError error) {
     String userMessage;
     switch (error.errorCode) {
+      case 'HOSTING_FAILED':
+        userMessage = 'Could not open the room. Close other copies of SoundMesh and try again.';
+        break;
       case 'CONNECTION_REFUSED':
         userMessage = 'Could not start hosting — port may be in use.';
         break;
@@ -133,7 +139,10 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
     
     if (state.status == CreateRoomFlowStatus.hosting ||
         state.status == CreateRoomFlowStatus.listening ||
-        state.status == CreateRoomFlowStatus.handshaking) {
+        state.status == CreateRoomFlowStatus.handshaking ||
+        state.status == CreateRoomFlowStatus.ready) {
+      // Nobody can join any more, so stop advertising the code.
+      _discoveryManager.hostService.stopBroadcast();
       state = state.copyWith(
         status: CreateRoomFlowStatus.failed,
         errorMessage: userMessage,
@@ -150,7 +159,8 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
         break;
       case NetworkConnectionState.listening:
         if (state.status == CreateRoomFlowStatus.hosting ||
-            state.status == CreateRoomFlowStatus.creating) {
+            state.status == CreateRoomFlowStatus.creating ||
+            state.status == CreateRoomFlowStatus.handshaking) {
           state = state.copyWith(status: CreateRoomFlowStatus.listening);
         }
         break;
@@ -189,11 +199,7 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
             'CreateRoomFlow: Participant disconnected, returning to listening',
             name: 'SoundMesh.CreateRoomFlow',
           );
-          state = state.copyWith(
-            status: CreateRoomFlowStatus.listening,
-            sessionId: null,
-            roomId: null,
-          );
+          state = state.copyWith(status: CreateRoomFlowStatus.listening);
         } else if (state.status != CreateRoomFlowStatus.idle &&
             state.status != CreateRoomFlowStatus.failed) {
           state = state.copyWith(
@@ -213,7 +219,7 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
   }
 
   void setRoomName(String name) {
-    state = state.copyWith(roomName: name);
+    state = state.copyWith(roomName: name, errorMessage: null);
   }
 
   Future<void> createRoom({WidgetRef? ref}) async {
@@ -250,7 +256,7 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
         'CreateRoomFlow: Setting status to creating',
         name: 'SoundMesh.CreateRoomFlow',
       );
-      state = state.copyWith(status: CreateRoomFlowStatus.creating);
+      state = state.copyWith(status: CreateRoomFlowStatus.creating, errorMessage: null);
 
       final ip = await _networkRepository.getLocalIpAddress();
       developer.log(
@@ -326,6 +332,14 @@ class CreateRoomFlowNotifier extends StateNotifier<CreateRoomFlowState> {
         'CreateRoomFlow: startHosting completed',
         name: 'SoundMesh.CreateRoomFlow',
       );
+      if (!hostingSuccess) {
+        await _discoveryManager.hostService.stopBroadcast();
+        state = state.copyWith(
+          status: CreateRoomFlowStatus.failed,
+          errorMessage: 'Could not start hosting on this phone.',
+        );
+        return;
+      }
       // Reset host-ended flag from previous room so new room starts clean
       if (hostingSuccess && ref != null) {
         ref.read(roomLifecycleProvider.notifier).resetForNewRoom();

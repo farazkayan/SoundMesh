@@ -19,3 +19,4 @@ export 'text_input.dart';
 export 'tip_modal.dart';
 export 'tsx_emblem.dart';
 export 'tsx_visual_tokens.dart';
+export 'sync_status_chip.dart';
